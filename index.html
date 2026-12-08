@@ -328,6 +328,10 @@
         color: var(--accent-amber-bright);
       }
 
+      #hud-movement-state[data-hidden='true'] {
+        color: #9fb4c9;
+      }
+
       .hud-top-right {
         position: fixed;
         top: 18px;
@@ -1332,7 +1336,7 @@
       </div>
 
       <div class="hud-bottom-hint">
-        WASD Hareket · Fare Nişan · F / Sağ Tık Fener · Shift Koş · M Harita · Esc Duraklat
+        WASD Hareket · Fare Nişan · F / Sağ Tık Fener · Shift Koş · E Saklan · M Harita · Esc Duraklat
       </div>
     </div>
 
@@ -1407,6 +1411,8 @@
         <span class="hint-sep" aria-hidden="true">·</span>
         Shift Koş
         <span class="hint-sep" aria-hidden="true">·</span>
+        E Saklan
+        <span class="hint-sep" aria-hidden="true">·</span>
         M Harita
         <span class="hint-sep" aria-hidden="true">·</span>
         Esc / P Duraklat
@@ -1423,7 +1429,8 @@
           <ul class="howto-list">
             <li><strong>WASD / Ok Tuşları:</strong> Hareket et · <strong>Shift:</strong> Koş (dayanıklılık harcar).</li>
             <li><strong>Fare:</strong> Feneri yönlendir · <strong>F / Sağ Tık:</strong> Feneri açıp kapat.</li>
-            <li><strong>M:</strong> Keşfedilen koridor haritasını göster · <strong>E:</strong> Kayıp notları oku · <strong>Esc / P:</strong> Duraklat · <strong>V:</strong> Ses.</li>
+            <li><strong>M:</strong> Keşfedilen koridor haritasını göster · <strong>E:</strong> Kayıp notları oku / dolaba saklan · <strong>Esc / P:</strong> Duraklat · <strong>V:</strong> Ses.</li>
+            <li><strong>Dolaplar:</strong> Duvardaki dolaba <strong>E</strong> ile girip çık. İçerideyken seni göremezler ama nefesin (dayanıklılık) tükenir; biterse nefes nefese dışarı fırlarsın. Girdiğini gören canavar kapıyı açar, Av Köpeği yakına gelirse kokunu alır.</li>
             <li>Labirentteki tüm <strong>altın anahtarları</strong> topla, açılan çıkış kapısına ulaş ve her bölüm sonunda bir <strong>geliştirme</strong> seç.</li>
           </ul>
         </div>
@@ -1576,6 +1583,18 @@
         keyHintDelay: 60,            // Seconds without finding a key before edge arrow appears
         keyGlowRange: 340,           // Distance within which keys emit a faint golden glint in the dark
         levelBannerDuration: 2.5,    // Seconds to display the "BÖLÜM X" title banner
+
+        // Hiding spots (wall closets the player can slip into with E)
+        hideMaxSpots: 6,             // Cap on closets per level (2 on L1, +1 every 2 levels)
+        hideDepth: 18,               // How far a closet protrudes from its wall into the corridor (px)
+        hideInteractRadius: 46,      // Distance within which "E: Saklan" appears (px)
+        hideStaminaDrain: 10,        // Stamina lost per second while holding breath inside (~10 s from full)
+        hideReenterCooldown: 1.2,    // Seconds before the player can hide again after leaving
+        hideCreakNoiseRadius: 160,   // Closet door creak hearing distance (enter / calm exit)
+        hideGaspNoiseRadius: 420,    // Hearing distance of the gasp when breath runs out
+        hideDiscoverRange: 44,       // A monster that saw you hide drags you out within this range (px)
+        hideSniffRange: 74,          // Av Köpeği starts sniffing an occupied closet within this range (px)
+        hideSniffTime: 1.7,          // Seconds of sniffing before the hound finds you
 
         // Explored area memory & toggleable map (M)
         exploredOutlineAlpha: 0.095, // Faint remembered wall outlines in unlit explored corridors
@@ -2299,7 +2318,50 @@
             });
           }
 
-          return { exitDoor, keys, batteries, noteSpots };
+          // 5. Build closets into corridor walls where the player can hide from monsters
+          const hidingCount = Math.min(CONFIG.hideMaxSpots, 2 + Math.floor(Math.max(1, level) / 2));
+          const hidingSpots = [];
+          for (let i = 0; i < hidingCount; i++) {
+            const cell = pickSpreadCell(false, 2);
+            if (!cell) break;
+            const spot = this.makeHidingSpot(cell.col, cell.row, rng);
+            if (spot) hidingSpots.push(spot);
+          }
+
+          return { exitDoor, keys, batteries, noteSpots, hidingSpots };
+        }
+
+        /**
+         * Builds a closet set flush against one solid wall side of a floor cell.
+         * The closet stays inside the floor cell (no collision changes); the player
+         * hides at its center and steps back out to the cell center.
+         */
+        makeHidingSpot(col, row, rng = Math.random) {
+          if (this.isWall(col, row)) return null;
+          const sides = [
+            { dirX: 1, dirY: 0 },
+            { dirX: -1, dirY: 0 },
+            { dirX: 0, dirY: 1 },
+            { dirX: 0, dirY: -1 },
+          ].filter((s) => this.isWall(col + s.dirX, row + s.dirY));
+          if (sides.length === 0) return null;
+
+          const side = sides[Math.floor(rng() * sides.length) % sides.length];
+          const center = this.cellToWorldCenter(col, row);
+          const inset = this.cellSize * 0.5 - CONFIG.hideDepth * 0.5;
+          return {
+            col,
+            row,
+            dirX: side.dirX,
+            dirY: side.dirY,
+            x: center.x + side.dirX * inset,
+            y: center.y + side.dirY * inset,
+            exitX: center.x,
+            exitY: center.y,
+            width: this.cellSize * 0.58,
+            depth: CONFIG.hideDepth,
+            occupied: false,
+          };
         }
 
         /**
@@ -2922,6 +2984,8 @@
           this.invincibilityTimer = 0;
           this.hurtFlashTimer = 0;
           this.knockbackTimer = 0;
+          this.hidden = false;
+          this.hidingSpot = null;
           this._cachedColorHex = null;
           this._cachedPalette = null;
         }
@@ -3000,9 +3064,35 @@
           this.invincibilityTimer = 0;
           this.hurtFlashTimer = 0;
           this.knockbackTimer = 0;
+          this.hidden = false;
+          this.hidingSpot = null;
           if (resetHearts) {
             this.hearts = this.maxHearts;
           }
+        }
+
+        /** Slips into a closet: the player freezes in place, out of sight */
+        enterHiding(spot) {
+          this.hidden = true;
+          this.hidingSpot = spot;
+          this.x = spot.x;
+          this.y = spot.y;
+          this.vx = 0;
+          this.vy = 0;
+          this.isSprinting = false;
+          this.knockbackTimer = 0;
+        }
+
+        /** Steps back out to the closet's cell center; returns the closet that was left */
+        exitHiding() {
+          const spot = this.hidingSpot;
+          this.hidden = false;
+          this.hidingSpot = null;
+          if (spot) {
+            this.x = spot.exitX;
+            this.y = spot.exitY;
+          }
+          return spot;
         }
 
         /** Applies 1 heart of damage with brief red flash, invincibility and pushback; returns true if hit landed */
@@ -3035,6 +3125,24 @@
           }
           if (this.knockbackTimer > 0) {
             this.knockbackTimer = Math.max(0, this.knockbackTimer - dt);
+          }
+
+          // Inside a closet: stay perfectly still and hold breath (stamina drains, no regen)
+          if (this.hidden) {
+            this.isSprinting = false;
+            this.vx = 0;
+            this.vy = 0;
+            this.stamina = Math.max(0, this.stamina - CONFIG.hideStaminaDrain * dt);
+            if (this.stamina <= 0) {
+              this.staminaExhausted = true;
+            }
+            this.moveBlend *= Math.exp(-10 * dt);
+            this.sprintBlend *= Math.exp(-9 * dt);
+            if (input.hasMouseMoved) {
+              const mouseWorld = input.getMouseWorld(camera, viewWidth, viewHeight);
+              this.aimAt(mouseWorld.x, mouseWorld.y);
+            }
+            return;
           }
 
           const move = input.getMoveVector();
@@ -4536,6 +4644,7 @@
       class Gezgin {
         constructor(x, y, speedScale = 1) {
           this.type = 'gezgin';
+          this.knowsHidingSpot = false; // Set by Game when this monster witnessed the player hiding
           this.name = 'Gezgin';
           this.x = x;
           this.y = y;
@@ -4564,6 +4673,8 @@
          * Having the flashlight on significantly extends its detection range.
          */
         canSeePlayer(player, maze, lighting) {
+          // A player hidden in a closet is invisible; only a witness of the hiding knows where to look
+          if (player.hidden) return false;
           const dx = player.x - this.x;
           const dy = player.y - this.y;
           const dist = Math.hypot(dx, dy);
@@ -4921,6 +5032,7 @@
       class AvKopegi {
         constructor(x, y, speedScale = 1) {
           this.type = 'avkopegi';
+          this.knowsHidingSpot = false; // Set by Game when this monster witnessed the player hiding
           this.name = 'Av Köpeği';
           this.x = x;
           this.y = y;
@@ -4964,6 +5076,7 @@
         }
 
         canSeePlayer(player, maze, lighting) {
+          if (player.hidden) return false;
           const dx = player.x - this.x;
           const dy = player.y - this.y;
           const dist = Math.hypot(dx, dy);
@@ -5314,6 +5427,7 @@
       class Golge {
         constructor(x, y, speedScale = 1) {
           this.type = 'golge';
+          this.knowsHidingSpot = false; // Set by Game when this monster witnessed the player hiding
           this.name = 'Gölge';
           this.x = x;
           this.y = y;
@@ -5354,6 +5468,17 @@
             this.attackCooldown = Math.max(0, this.attackCooldown - dt);
             this.vx *= Math.exp(-10 * dt);
             this.vy *= Math.exp(-10 * dt);
+            return;
+          }
+
+          // Loses the scent entirely while the player hides, unless it saw them slip inside
+          if (player.hidden && !this.knowsHidingSpot) {
+            this.vx *= Math.exp(-6 * dt);
+            this.vy *= Math.exp(-6 * dt);
+            this.path.length = 0;
+            this.x += this.vx * dt;
+            this.y += this.vy * dt;
+            this._resolveWallCollisions(maze);
             return;
           }
 
@@ -6072,6 +6197,89 @@
           layer(0.075, 1650, 1.8, 0.18, 0.085);
         }
 
+        /** Old wooden closet door: a short rusty hinge creak followed by a soft wooden knock */
+        playClosetDoor(opening = true) {
+          if (!this._canPlay()) return;
+          const ctx = this.ctx;
+          const now = ctx.currentTime;
+          const dur = opening ? 0.42 : 0.32;
+
+          // Hinge creak: wobbling sawtooth through a resonant bandpass
+          const osc = ctx.createOscillator();
+          osc.type = 'sawtooth';
+          const f0 = opening ? 170 : 230;
+          osc.frequency.setValueAtTime(f0, now);
+          osc.frequency.linearRampToValueAtTime(f0 * 1.45, now + dur * 0.45);
+          osc.frequency.linearRampToValueAtTime(f0 * 0.9, now + dur);
+          const wobble = ctx.createOscillator();
+          wobble.frequency.setValueAtTime(23, now);
+          const wobbleGain = ctx.createGain();
+          wobbleGain.gain.setValueAtTime(f0 * 0.12, now);
+          wobble.connect(wobbleGain);
+          wobbleGain.connect(osc.frequency);
+
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(1100, now);
+          bp.Q.setValueAtTime(6, now);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.07, now + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(bp);
+          bp.connect(g);
+          g.connect(this.masterGain);
+          osc.start(now);
+          wobble.start(now);
+          osc.stop(now + dur + 0.05);
+          wobble.stop(now + dur + 0.05);
+
+          // Wooden knock as the door settles
+          const knockT = now + dur * 0.85;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(420, knockT);
+          const kg = ctx.createGain();
+          kg.gain.setValueAtTime(0.0001, knockT);
+          kg.gain.linearRampToValueAtTime(0.22, knockT + 0.004);
+          kg.gain.exponentialRampToValueAtTime(0.0001, knockT + 0.09);
+          src.connect(lp);
+          lp.connect(kg);
+          kg.connect(this.masterGain);
+          src.start(knockT, Math.random() * 1.2, 0.12);
+        }
+
+        /** Two ragged breaths when the player bursts out of a closet out of air */
+        playGasp() {
+          if (!this._canPlay()) return;
+          const ctx = this.ctx;
+          const now = ctx.currentTime;
+
+          const breath = (delay, freq, dur, amp) => {
+            const t = now + delay;
+            const src = ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(freq, t);
+            bp.frequency.linearRampToValueAtTime(freq * 1.35, t + dur);
+            bp.Q.setValueAtTime(1.6, t);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(amp, t + dur * 0.25);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            src.connect(bp);
+            bp.connect(g);
+            g.connect(this.masterGain);
+            src.start(t, Math.random() * 1.0, dur + 0.05);
+          };
+
+          breath(0, 900, 0.38, 0.2);
+          breath(0.46, 760, 0.3, 0.14);
+        }
+
         /** Resonant metallic brass chime arpeggio on key pickup */
         playKeyPickup() {
           if (!this._canPlay()) return;
@@ -6664,6 +6872,11 @@
           this.batteries = [];
           this.notes = [];
           this.nearbyNote = null;
+          this.hidingSpots = [];
+          this.nearbyHidingSpot = null;
+          this._hideCooldown = 0;
+          this._hideSniffTimer = 0;
+          this._flashlightBeforeHide = false;
           this.collectedNoteIds = this._loadCollectedNoteIds();
           this._noteReturnState = 'playing';
           this.exitDoor = null;
@@ -7412,15 +7625,21 @@
             if (code === 'Escape' || code === 'KeyP') {
               this.setState('paused');
             } else if (code === 'KeyE') {
-              if (this.nearbyNote && !this.nearbyNote.collected) {
+              if (this.player.hidden) {
+                this._exitHiding('voluntary');
+              } else if (this.nearbyNote && !this.nearbyNote.collected) {
                 const targetNote = this.nearbyNote;
                 targetNote.collected = true;
                 this.nearbyNote = null;
                 this._spawnPickupBurst(targetNote.x, targetNote.y, '#e8d7b0', 10);
                 this._collectAndOpenNote(targetNote.noteId, 'playing');
+              } else if (this.nearbyHidingSpot) {
+                this._enterHiding(this.nearbyHidingSpot);
               }
             } else if (code === 'KeyR') {
               this.loadLevel(this.level, { resetBattery: true, resetHearts: true, showBanner: true });
+            } else if ((code === 'KeyF' || code === 'MouseRight') && this.player.hidden) {
+              // The flashlight stays off inside a closet; light would give the hiding spot away
             } else if (code === 'KeyF' || code === 'MouseRight') {
               const isNowOn = this.lighting.toggleFlashlight();
               this.audio.playFlashlightClick(isNowOn);
@@ -7498,6 +7717,11 @@
             };
           });
           this.nearbyNote = null;
+          this.hidingSpots = goals.hidingSpots || [];
+          this.nearbyHidingSpot = null;
+          this._hideCooldown = 0;
+          this._hideSniffTimer = 0;
+          this._flashlightBeforeHide = false;
 
           const dampZones = this.maze.generateDampZones();
           this.dampPuddles = dampZones.dampPuddles;
@@ -7800,6 +8024,11 @@
           // Update player movement, stamina, invincibility, wall collisions, and cursor target angle
           this.player.update(dt, this.input, this.maze, this.camera, this.viewWidth, this.viewHeight);
 
+          // Closet hiding: nearby "E: Saklan" detection, held breath, witnesses & sniffing hounds
+          if (this._updateHiding(dt)) {
+            return;
+          }
+
           // Procedural footsteps synced to distance traveled (distinct walk vs sprint sound)
           const moveSpeed = Math.hypot(this.player.vx, this.player.vy);
           if (moveSpeed > 28) {
@@ -8095,23 +8324,13 @@
 
             // A frozen Gölge caught in the flashlight beam cannot attack the player
             if (m.frozen) continue;
+            // Monsters brushing past a closet cannot touch the player inside (discovery is handled in _updateHiding)
+            if (this.player.hidden) continue;
 
             const hitDist = this.player.radius + m.radius + 3;
             if (m.attackCooldown <= 0 && dist <= hitDist) {
-              if (this.player.takeDamage(m.x, m.y)) {
-                m.attackCooldown = CONFIG.gezginAttackCooldown;
-                this.damageFlash = 1;
-                this.shakeTimer = CONFIG.screenShakeDuration;
-                this.shakeMagnitude = CONFIG.screenShakeMagnitude;
-                this._triggerGlitch(1.0, CONFIG.glitchHitDuration);
-                this.audio.playPlayerHit();
-                this._spawnPickupBurst(this.player.x, this.player.y, '#e44b4f', 16);
-                this._syncHUD(true);
-
-                if (this.player.hearts <= 0) {
-                  this.setState('gameover');
-                  return true;
-                }
+              if (this._applyMonsterHit(m)) {
+                return true;
               }
             }
           }
@@ -8140,6 +8359,152 @@
           const isStill = Math.hypot(this.player.vx, this.player.vy) < 12;
           const lowBattery = this.lighting.battery <= CONFIG.batteryLowThreshold;
           this.audio.update(dt, threat, true, { isStill, lowBattery });
+          return false;
+        }
+
+        /** Applies one monster hit to the player with flash, shake & glitch; returns true on Game Over */
+        _applyMonsterHit(m) {
+          if (!this.player.takeDamage(m.x, m.y)) return false;
+          m.attackCooldown = CONFIG.gezginAttackCooldown;
+          this.damageFlash = 1;
+          this.shakeTimer = CONFIG.screenShakeDuration;
+          this.shakeMagnitude = CONFIG.screenShakeMagnitude;
+          this._triggerGlitch(1.0, CONFIG.glitchHitDuration);
+          this.audio.playPlayerHit();
+          this._spawnPickupBurst(this.player.x, this.player.y, '#e44b4f', 16);
+          this._syncHUD(true);
+
+          if (this.player.hearts <= 0) {
+            this.setState('gameover');
+            return true;
+          }
+          return false;
+        }
+
+        /** Slips the player into a closet; monsters that see it happen remember the spot */
+        _enterHiding(spot) {
+          if (!spot || spot.occupied || this.player.hidden) return;
+
+          for (let i = 0; i < this.monsters.length; i++) {
+            const m = this.monsters[i];
+            let witnessed = false;
+            if (typeof m.canSeePlayer === 'function') {
+              witnessed = m.canSeePlayer(this.player, this.maze, this.lighting);
+            } else {
+              // Gölge has no eyes to fool: it only loses you if it is frozen or far and out of sight
+              const d = Math.hypot(this.player.x - m.x, this.player.y - m.y);
+              witnessed = !m.frozen && d < 220 && this.maze.hasLineOfSight(m.x, m.y, this.player.x, this.player.y);
+            }
+            m.knowsHidingSpot = witnessed;
+            if (witnessed) {
+              // Point the witness straight at the closet door
+              if ('lastKnownX' in m) {
+                m.lastKnownX = spot.x;
+                m.lastKnownY = spot.y;
+              }
+              if ('targetX' in m) {
+                m.targetX = spot.x;
+                m.targetY = spot.y;
+              }
+            }
+          }
+
+          this._flashlightBeforeHide = this.lighting.flashlightOn;
+          this.lighting.flashlightOn = false;
+          this.player.enterHiding(spot);
+          spot.occupied = true;
+          this.nearbyHidingSpot = null;
+          this._hideSniffTimer = 0;
+          this.audio.playClosetDoor(true);
+          this.emitNoise(spot.x, spot.y, CONFIG.hideCreakNoiseRadius);
+          this._syncHUD(true);
+        }
+
+        /** Leaves the closet: 'voluntary' (E), 'gasp' (out of breath) or 'found' (dragged out) */
+        _exitHiding(reason = 'voluntary') {
+          if (!this.player.hidden) return;
+          const spot = this.player.exitHiding();
+          if (spot) spot.occupied = false;
+          for (let i = 0; i < this.monsters.length; i++) {
+            this.monsters[i].knowsHidingSpot = false;
+          }
+          this._hideCooldown = CONFIG.hideReenterCooldown;
+          this._hideSniffTimer = 0;
+
+          if (this._flashlightBeforeHide && this.lighting.battery > 0) {
+            this.lighting.flashlightOn = true;
+          }
+          this._flashlightBeforeHide = false;
+
+          this.audio.playClosetDoor(false);
+          if (reason === 'gasp') {
+            this.audio.playGasp();
+            this.emitNoise(this.player.x, this.player.y, CONFIG.hideGaspNoiseRadius);
+          } else if (reason === 'voluntary') {
+            this.emitNoise(this.player.x, this.player.y, CONFIG.hideCreakNoiseRadius);
+          }
+          this._syncHUD(true);
+        }
+
+        /** Per-frame hiding logic; returns true if the player was dragged out and the game ended */
+        _updateHiding(dt) {
+          if (this._hideCooldown > 0) {
+            this._hideCooldown = Math.max(0, this._hideCooldown - dt);
+          }
+
+          if (!this.player.hidden) {
+            // Find the nearest free closet within reach for the "E: Saklan" prompt
+            let closest = null;
+            let closestDist = CONFIG.hideInteractRadius;
+            if (this._hideCooldown <= 0) {
+              for (let i = 0; i < this.hidingSpots.length; i++) {
+                const s = this.hidingSpots[i];
+                if (s.occupied) continue;
+                const d = Math.hypot(this.player.x - s.x, this.player.y - s.y);
+                if (d <= closestDist) {
+                  closestDist = d;
+                  closest = s;
+                }
+              }
+            }
+            this.nearbyHidingSpot = closest;
+            return false;
+          }
+
+          this.nearbyHidingSpot = null;
+
+          // Out of breath: burst out gasping loudly
+          if (this.player.stamina <= 0) {
+            this._exitHiding('gasp');
+            return false;
+          }
+
+          let sniffer = null;
+          for (let i = 0; i < this.monsters.length; i++) {
+            const m = this.monsters[i];
+            if (m.frozen) continue;
+            const d = Math.hypot(this.player.x - m.x, this.player.y - m.y);
+
+            // A monster that saw you hide walks up and tears the door open
+            if (m.knowsHidingSpot && m.attackCooldown <= 0 && d <= CONFIG.hideDiscoverRange) {
+              this._exitHiding('found');
+              return this._applyMonsterHit(m);
+            }
+            if (m.type === 'avkopegi' && m.attackCooldown <= 0 && d <= CONFIG.hideSniffRange) {
+              sniffer = m;
+            }
+          }
+
+          // Av Köpeği sniffs out an occupied closet if it lingers close enough
+          if (sniffer) {
+            this._hideSniffTimer += dt;
+            if (this._hideSniffTimer >= CONFIG.hideSniffTime) {
+              this._exitHiding('found');
+              return this._applyMonsterHit(sniffer);
+            }
+          } else {
+            this._hideSniffTimer = Math.max(0, this._hideSniffTimer - dt * 0.6);
+          }
           return false;
         }
 
@@ -8301,10 +8666,13 @@
           }
 
           // Movement status label
-          if (this.dom.hudMovementState && (force || this._lastSprintDisplayed !== this.player.isSprinting)) {
-            this._lastSprintDisplayed = this.player.isSprinting;
+          const moveLabel = this.player.hidden ? 'hidden' : this.player.isSprinting ? 'sprint' : 'walk';
+          if (this.dom.hudMovementState && (force || this._lastMoveLabel !== moveLabel)) {
+            this._lastMoveLabel = moveLabel;
             this.dom.hudMovementState.dataset.sprinting = String(this.player.isSprinting);
-            this.dom.hudMovementState.textContent = this.player.isSprinting ? 'Koşuyor' : 'Yürüyor';
+            this.dom.hudMovementState.dataset.hidden = String(this.player.hidden);
+            this.dom.hudMovementState.textContent =
+              moveLabel === 'hidden' ? 'Saklanıyor · Nefesini tut' : moveLabel === 'sprint' ? 'Koşuyor' : 'Yürüyor';
           }
 
           // Battery bar & status
@@ -8428,9 +8796,12 @@
 
           if (this.state !== 'title') {
             this._renderExitDoor(ctx);
+            this._renderHidingSpots(ctx, renderCam);
             this._renderLitItems(ctx);
             this._renderLitMonsters(ctx);
-            this.player.render(ctx, this.lighting.beamAngle, beamActive);
+            if (!this.player.hidden) {
+              this.player.render(ctx, this.lighting.beamAngle, beamActive);
+            }
           }
 
           ctx.restore();
@@ -8468,7 +8839,11 @@
             this._renderNoiseRipples(ctx);
             this._renderPickupParticles(ctx);
             if (this.state === 'playing' && this.nearbyNote && !this.nearbyNote.collected) {
-              this._renderNotePrompt(ctx, this.nearbyNote);
+              this._renderNotePrompt(ctx, this.nearbyNote.x, this.nearbyNote.y, 'E: Oku');
+            } else if (this.state === 'playing' && this.player.hidden && this.player.hidingSpot) {
+              this._renderNotePrompt(ctx, this.player.hidingSpot.exitX, this.player.hidingSpot.exitY, 'E: Çık');
+            } else if (this.state === 'playing' && this.nearbyHidingSpot) {
+              this._renderNotePrompt(ctx, this.nearbyHidingSpot.x, this.nearbyHidingSpot.y, 'E: Saklan');
             }
             ctx.restore();
           }
@@ -8476,6 +8851,11 @@
           // 4. Red screen flash on taking damage
           if (this.damageFlash > 0.005) {
             this._renderDamageFlash(ctx, this.damageFlash);
+          }
+
+          // 4a. Peering out through the closet's louvered door slats
+          if (this.player.hidden && this.state === 'playing') {
+            this._renderHidingOverlay(ctx);
           }
 
           // 4b. Split-second horror screen glitch (RGB shift, small slice distortion & brief flash)
@@ -8851,13 +9231,110 @@
           }
         }
 
-        /** Draws a compact floating "E: Oku" hint above a lit nearby lost note */
-        _renderNotePrompt(ctx, note) {
+        /**
+         * Draws wooden closets set into corridor walls. Drawn in the world pass so the
+         * darkness overlay hides them until lit, exactly like the walls around them.
+         */
+        _renderHidingSpots(ctx, cam) {
+          const halfW = this.viewWidth * 0.5 + 60;
+          const halfH = this.viewHeight * 0.5 + 60;
+          for (let i = 0; i < this.hidingSpots.length; i++) {
+            const s = this.hidingSpots[i];
+            if (Math.abs(s.x - cam.x) > halfW || Math.abs(s.y - cam.y) > halfH) continue;
+
+            const hw = s.width * 0.5;
+            const hd = s.depth * 0.5;
+            ctx.save();
+            ctx.translate(s.x, s.y);
+            // Local frame: +X points into the wall, the door faces -X toward the corridor
+            ctx.rotate(Math.atan2(s.dirY, s.dirX));
+
+            // Contact shadow on the corridor floor in front of the door
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+            ctx.fillRect(-hd - 5, -hw + 1, 6, hw * 2 - 2);
+
+            // Cabinet body and frame
+            ctx.fillStyle = '#3a2c21';
+            ctx.strokeStyle = '#17110c';
+            ctx.lineWidth = 2;
+            ctx.fillRect(-hd, -hw, s.depth, s.width);
+            ctx.strokeRect(-hd, -hw, s.depth, s.width);
+
+            // Top planks running along the wall
+            ctx.strokeStyle = 'rgba(16, 11, 8, 0.75)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(-hd + s.depth * 0.38, -hw + 2);
+            ctx.lineTo(-hd + s.depth * 0.38, hw - 2);
+            ctx.moveTo(-hd + s.depth * 0.7, -hw + 2);
+            ctx.lineTo(-hd + s.depth * 0.7, hw - 2);
+            ctx.stroke();
+
+            // Two door leaves on the corridor face, slightly ajar when someone is inside
+            const ajar = s.occupied ? 1.6 : 0;
+            ctx.fillStyle = '#5a4331';
+            ctx.fillRect(-hd - 1.5, -hw + 1.5, 3, hw - 2 - ajar);
+            ctx.fillRect(-hd - 1.5, 0.5 + ajar, 3, hw - 2 - ajar);
+            if (s.occupied) {
+              ctx.fillStyle = '#050505';
+              ctx.fillRect(-hd - 1.5, -ajar - 0.5, 3, ajar * 2 + 1);
+            }
+
+            // Tarnished brass handles
+            ctx.fillStyle = '#b08a4a';
+            ctx.fillRect(-hd - 2.5, -4.5 - ajar, 2, 3);
+            ctx.fillRect(-hd - 2.5, 1.5 + ajar, 2, 3);
+            ctx.restore();
+          }
+        }
+
+        /** Screen-space view through closet louvers: dark slats, cold edges and a sniffing warning pulse */
+        _renderHidingOverlay(ctx) {
+          const w = this.viewWidth;
+          const h = this.viewHeight;
+          ctx.save();
+
+          // Louvered slats across the whole view; the gaps still show the corridor outside
+          const period = 26;
+          const slat = 17;
+          ctx.fillStyle = 'rgba(4, 3, 2, 0.78)';
+          for (let y = -((this.goalAnimTime * 1.2) % 1); y < h; y += period) {
+            ctx.fillRect(0, y, w, slat);
+          }
+          ctx.strokeStyle = 'rgba(70, 52, 36, 0.32)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          for (let y = slat; y < h; y += period) {
+            ctx.moveTo(0, y + 0.5);
+            ctx.lineTo(w, y + 0.5);
+          }
+          ctx.stroke();
+
+          // Breath-held tunnel vision that tightens as stamina runs out
+          const breath = Math.max(0, Math.min(1, this.player.stamina / this.player.maxStamina));
+          const inner = Math.min(w, h) * (0.18 + breath * 0.22);
+          const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, inner, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+          vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+          vg.addColorStop(1, `rgba(0, 0, 0, ${(0.55 + (1 - breath) * 0.35).toFixed(3)})`);
+          ctx.fillStyle = vg;
+          ctx.fillRect(0, 0, w, h);
+
+          // Red pulse while a hound is sniffing at the door
+          if (this._hideSniffTimer > 0) {
+            const danger = Math.min(1, this._hideSniffTimer / CONFIG.hideSniffTime);
+            const pulse = 0.5 + 0.5 * Math.sin(this.goalAnimTime * 14);
+            ctx.fillStyle = `rgba(150, 18, 22, ${(danger * (0.1 + pulse * 0.12)).toFixed(3)})`;
+            ctx.fillRect(0, 0, w, h);
+          }
+          ctx.restore();
+        }
+
+        /** Draws a compact floating interaction hint (e.g. "E: Oku", "E: Saklan") above a world point */
+        _renderNotePrompt(ctx, worldX, worldY, label) {
           const pulse = 0.88 + 0.12 * Math.sin(this.goalAnimTime * 4.5);
           const bob = Math.sin(this.goalAnimTime * 3.2) * 1.6;
-          const x = note.x;
-          const y = note.y - 24 + bob;
-          const label = 'E: Oku';
+          const x = worldX;
+          const y = worldY - 24 + bob;
 
           ctx.save();
           ctx.font = '600 11.5px "Inter", system-ui, sans-serif';

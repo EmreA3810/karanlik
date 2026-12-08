@@ -10,6 +10,7 @@ Karanlık bir labirentte geçen, yukarıdan bakışlı bir korku kaçış oyunu.
   - **Gezgin:** Işıkta görünen uzun karaltı. Feneri açık tutarsan seni daha uzaktan fark eder.
   - **Av Köpeği** (3. bölümden itibaren): Sese gider. Koşma, eşya toplama ve fener tıklaması onu çeker.
   - **Gölge** (5. bölümden itibaren): Fener üstüne vurduğunda donar, karanlıkta hızla yaklaşır.
+- **Dolaplar:** Duvarlara gömülü dolaplara saklanabilirsin. İçerideyken canavarlar seni göremez ama nefesin (dayanıklılık) tükenir. Girdiğini gören canavar kapıyı açar, Av Köpeği yakına gelirse kokunu alır.
 - **Bölüm arası güçlendirmeler**, labirente saklanmış **kayıp notlar** ve en iyi bölüm rekoru tarayıcıda saklanır.
 
 ## Kontroller
@@ -20,7 +21,7 @@ Karanlık bir labirentte geçen, yukarıdan bakışlı bir korku kaçış oyunu.
 | Shift | Koşma (dayanıklılık harcar) |
 | Fare | Nişan / fener yönü |
 | F / Sağ tık | Feneri aç/kapat |
-| E | Kayıp notu oku |
+| E | Kayıp notu oku / dolaba saklan, dolaptan çık |
 | M | Keşfedilen alan haritası |
 | Esc / P | Duraklat |
 | R | Bölümü yeniden başlat |

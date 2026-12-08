@@ -823,3 +823,204 @@ test('Monster roster introduces AvKopegi at L3, Golge at L5, and stays fairly ca
   assert.ok(Game.getMonsterRosterForLevel(5).includes('avkopegi'), 'Level 5 should include Av Köpeği');
   assert.equal(Game.getMonsterRosterForLevel(12).length, CONFIG.maxMonsters);
 });
+
+test('Maze.placeLevelGoals builds closets flush against walls on free, reachable floor cells', () => {
+  const { CONFIG, Maze } = loadKaranlikClasses();
+  const rng = createSeededRng(77);
+  const maze = new Maze(76).generate(21, rng);
+  const goals = maze.placeLevelGoals(4, rng);
+  const cs = maze.cellSize;
+
+  assert.equal(goals.hidingSpots.length, 4, 'level 4 should build 2 + floor(4/2) = 4 closets');
+  const taken = new Set<string>(
+    [goals.exitDoor, ...goals.keys, ...goals.batteries, ...goals.noteSpots].map((g: any) => `${g.col},${g.row}`)
+  );
+  const dists = maze.computeDistancesFrom(maze.startCell.col, maze.startCell.row);
+
+  for (const s of goals.hidingSpots) {
+    assert.equal(maze.isWall(s.col, s.row), false, 'closet cell must be floor');
+    assert.ok(dists[s.row * maze.size + s.col] > 0, 'closet must be reachable from start');
+    assert.equal(maze.isWall(s.col + s.dirX, s.row + s.dirY), true, 'closet must back onto a solid wall');
+    assert.equal(taken.has(`${s.col},${s.row}`), false, 'closet must not share a cell with another goal');
+    // Hiding point stays inside its own floor cell; exit point is the cell center
+    const hideCell = maze.worldToCell(s.x, s.y);
+    assert.equal(hideCell.col, s.col);
+    assert.equal(hideCell.row, s.row);
+    assert.equal(s.exitX, (s.col + 0.5) * cs);
+    assert.equal(s.exitY, (s.row + 0.5) * cs);
+    assert.equal(s.occupied, false);
+  }
+
+  const late = new Maze(76).generate(31, createSeededRng(5)).placeLevelGoals(20, createSeededRng(6));
+  assert.ok(late.hidingSpots.length <= CONFIG.hideMaxSpots, 'closet count must stay capped');
+});
+
+test('Player hidden in a closet stays still, holds breath, and steps out to the cell center', () => {
+  const { CONFIG, Input, Player } = loadKaranlikClasses();
+  const input = new Input();
+  const player = new Player(100, 100, 0);
+  const spot = { x: 140, y: 100, exitX: 114, exitY: 100, occupied: false };
+
+  player.enterHiding(spot);
+  assert.equal(player.hidden, true);
+  assert.equal(player.x, 140);
+
+  input.keysHeld.add('KeyD');
+  input.keysHeld.add('ShiftLeft');
+  const before = player.stamina;
+  player.update(1, input, null, { x: 0, y: 0 }, 800, 600);
+  assert.equal(player.x, 140, 'movement keys must not move a hidden player');
+  assert.equal(player.isSprinting, false);
+  assert.ok(
+    Math.abs(before - player.stamina - CONFIG.hideStaminaDrain) < 1e-6,
+    'stamina must drain at hideStaminaDrain while hiding'
+  );
+
+  const left = player.exitHiding();
+  assert.equal(left, spot);
+  assert.equal(player.hidden, false);
+  assert.equal(player.x, 114);
+  assert.equal(player.y, 100);
+});
+
+test('Gezgin and AvKopegi cannot see a hidden player; Golge loses them unless it witnessed the hiding', () => {
+  const { Maze, Player, Lighting, Gezgin, AvKopegi, Golge } = loadKaranlikClasses();
+  const cs = 76;
+  const maze = new Maze(cs);
+  maze.size = 7;
+  maze.grid = [
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 0, 0, 0, 0, 0, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+  ];
+  const lighting = new Lighting();
+  lighting.flashlightOn = false;
+  const player = new Player(1.5 * cs, 3.5 * cs, 0);
+  const gezgin = new Gezgin(2.3 * cs, 3.5 * cs, 1);
+  const kopek = new AvKopegi(2.3 * cs, 3.5 * cs, 1);
+
+  assert.equal(gezgin.canSeePlayer(player, maze, lighting), true, 'sanity: visible when not hidden');
+  assert.equal(kopek.canSeePlayer(player, maze, lighting), true);
+  player.hidden = true;
+  assert.equal(gezgin.canSeePlayer(player, maze, lighting), false, 'Gezgin must not see a hidden player');
+  assert.equal(kopek.canSeePlayer(player, maze, lighting), false, 'Av Köpeği must not see a hidden player');
+
+  const golge = new Golge(4.5 * cs, 3.5 * cs, 1);
+  const startX = golge.x;
+  for (let i = 0; i < 20; i++) golge.update(0.05, player, maze, lighting);
+  assert.ok(Math.abs(golge.x - startX) < 1, 'Gölge must stop hunting a hidden player it did not see hide');
+
+  golge.knowsHidingSpot = true;
+  for (let i = 0; i < 15; i++) golge.update(0.05, player, maze, lighting);
+  assert.ok(golge.x < startX - 80, 'Gölge that witnessed the hiding keeps closing in');
+});
+
+/** Minimal stand-in for Game so closet logic runs without a DOM, canvas, or audio context */
+function makeHidingHarness(Game: any, Player: any, monsters: any[], spot: any) {
+  const events: string[] = [];
+  const player = new Player(spot.exitX, spot.exitY, 0);
+  const harness: any = {
+    player,
+    monsters,
+    hidingSpots: [spot],
+    nearbyHidingSpot: null,
+    _hideCooldown: 0,
+    _hideSniffTimer: 0,
+    _flashlightBeforeHide: false,
+    maze: { hasLineOfSight: () => true },
+    lighting: { flashlightOn: true, battery: 80 },
+    audio: {
+      playClosetDoor: (opening: boolean) => events.push(opening ? 'open' : 'close'),
+      playGasp: () => events.push('gasp'),
+    },
+    emitNoise: (_x: number, _y: number, r: number) => events.push(`noise:${r}`),
+    _syncHUD: () => {},
+    _applyMonsterHit: (m: any) => {
+      events.push(`hit:${m.type}`);
+      return false;
+    },
+  };
+  for (const name of ['_enterHiding', '_exitHiding', '_updateHiding']) {
+    harness[name] = Game.prototype[name].bind(harness);
+  }
+  return { harness, events };
+}
+
+test('Game closet flow: prompt, enter, witness drags player out, flashlight restored', () => {
+  const { CONFIG, Game, Player } = loadKaranlikClasses();
+  const spot = { x: 140, y: 100, exitX: 114, exitY: 100, occupied: false };
+  const witness: any = {
+    type: 'gezgin',
+    x: 300,
+    y: 100,
+    frozen: false,
+    attackCooldown: 0,
+    knowsHidingSpot: false,
+    lastKnownX: 0,
+    lastKnownY: 0,
+    canSeePlayer: (p: any) => !p.hidden,
+  };
+  const { harness, events } = makeHidingHarness(Game, Player, [witness], spot);
+
+  harness._updateHiding(0.016);
+  assert.equal(harness.nearbyHidingSpot, spot, 'free closet in reach must be offered');
+
+  harness._enterHiding(spot);
+  assert.equal(harness.player.hidden, true);
+  assert.equal(spot.occupied, true);
+  assert.equal(harness.lighting.flashlightOn, false, 'flashlight must switch off inside');
+  assert.equal(witness.knowsHidingSpot, true, 'monster that saw the player must remember the closet');
+  assert.equal(witness.lastKnownX, spot.x);
+  assert.ok(events.includes(`noise:${CONFIG.hideCreakNoiseRadius}`), 'door creak must make noise');
+
+  // Witness walks up to the door and tears it open
+  witness.x = spot.x + CONFIG.hideDiscoverRange - 2;
+  harness._updateHiding(0.016);
+  assert.equal(harness.player.hidden, false, 'witness must drag the player out');
+  assert.equal(spot.occupied, false);
+  assert.ok(events.includes('hit:gezgin'));
+  assert.equal(witness.knowsHidingSpot, false);
+  assert.equal(harness.lighting.flashlightOn, true, 'flashlight state must be restored on exit');
+  assert.equal(harness.nearbyHidingSpot, null);
+  assert.ok(harness._hideCooldown > 0, 'brief re-enter cooldown after leaving');
+});
+
+test('Game closet flow: unseen monsters pass by, hounds sniff the player out, empty lungs force a gasp', () => {
+  const { CONFIG, Game, Player } = loadKaranlikClasses();
+  const spot = { x: 140, y: 100, exitX: 114, exitY: 100, occupied: false };
+  const gezgin: any = { type: 'gezgin', x: 900, y: 100, frozen: false, attackCooldown: 0, canSeePlayer: () => false };
+  const hound: any = { type: 'avkopegi', x: 900, y: 100, frozen: false, attackCooldown: 0, canSeePlayer: () => false };
+  const { harness, events } = makeHidingHarness(Game, Player, [gezgin, hound], spot);
+
+  harness._enterHiding(spot);
+  assert.equal(gezgin.knowsHidingSpot, false);
+
+  // Gezgin brushing right past the closet without having seen the hiding does nothing
+  gezgin.x = spot.x + 5;
+  for (let i = 0; i < 30; i++) harness._updateHiding(0.1);
+  assert.equal(harness.player.hidden, true, 'unaware Gezgin must not find the player');
+  gezgin.x = 900;
+
+  // Hound lingering at the door sniffs the player out after hideSniffTime
+  hound.x = spot.x + CONFIG.hideSniffRange - 4;
+  harness._updateHiding(CONFIG.hideSniffTime * 0.5);
+  assert.equal(harness.player.hidden, true, 'hound needs time to sniff');
+  assert.ok(harness._hideSniffTimer > 0);
+  harness._updateHiding(CONFIG.hideSniffTime * 0.6);
+  assert.equal(harness.player.hidden, false, 'hound must sniff out the hidden player');
+  assert.ok(events.includes('hit:avkopegi'));
+
+  // Out of breath: burst out gasping with a loud noise
+  hound.x = 900;
+  harness._hideCooldown = 0;
+  harness._enterHiding(spot);
+  harness.player.stamina = 0;
+  harness._updateHiding(0.016);
+  assert.equal(harness.player.hidden, false);
+  assert.ok(events.includes('gasp'));
+  assert.ok(events.includes(`noise:${CONFIG.hideGaspNoiseRadius}`));
+});
