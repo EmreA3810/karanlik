@@ -192,6 +192,94 @@
         letter-spacing: 0.06em;
       }
 
+      .title-difficulty {
+        display: inline-flex;
+        gap: 0;
+        border: 1px solid var(--border-subtle);
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 2px;
+      }
+
+      .difficulty-option {
+        appearance: none;
+        border: 0;
+        border-right: 1px solid var(--border-subtle);
+        background: rgba(11, 13, 17, 0.6);
+        color: var(--text-muted);
+        font-family: var(--font-ui);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        padding: 9px 18px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition:
+          background-color 140ms ease,
+          color 140ms ease;
+      }
+
+      .difficulty-option:last-child {
+        border-right: 0;
+      }
+
+      .difficulty-option:hover {
+        background: var(--surface-button-hover);
+        color: var(--text-primary);
+      }
+
+      .difficulty-option:focus-visible {
+        outline: 2px solid var(--accent-amber);
+        outline-offset: -2px;
+      }
+
+      .difficulty-option[data-selected='true'] {
+        background: rgba(217, 160, 91, 0.16);
+        color: var(--accent-amber-bright);
+      }
+
+      .difficulty-option[data-difficulty='kabus'][data-selected='true'] {
+        background: rgba(196, 58, 62, 0.2);
+        color: #f08a8d;
+      }
+
+      .difficulty-key {
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--text-faint);
+        letter-spacing: 0;
+      }
+
+      .title-difficulty-desc {
+        font-size: 12px;
+        color: var(--text-faint);
+        letter-spacing: 0.04em;
+        min-height: 1.4em;
+        margin-top: -6px;
+        text-align: center;
+        max-width: 84vw;
+      }
+
+      .hud-bottles-list {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .hud-bottle {
+        width: 17px;
+        height: 17px;
+        color: #8fcfae;
+        transition: opacity 220ms ease;
+      }
+
+      .hud-bottle[data-filled='false'] {
+        opacity: 0.18;
+      }
+
       .title-actions {
         display: flex;
         align-items: center;
@@ -1301,6 +1389,24 @@
           </div>
         </div>
 
+        <div class="hud-hearts-row" aria-label="Şişe">
+          <span class="hud-hearts-label">Şişe · Q</span>
+          <div id="hud-bottles" class="hud-bottles-list" role="status" aria-label="1 şişe">
+            <svg class="hud-bottle" data-filled="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 2h4v4l2 3v12a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3V2z" />
+              <path d="M8 13h8" />
+            </svg>
+            <svg class="hud-bottle" data-filled="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 2h4v4l2 3v12a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3V2z" />
+              <path d="M8 13h8" />
+            </svg>
+            <svg class="hud-bottle" data-filled="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 2h4v4l2 3v12a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3V2z" />
+              <path d="M8 13h8" />
+            </svg>
+          </div>
+        </div>
+
         <div id="hud-battery-meter" class="hud-meter" data-state="normal">
           <div class="hud-meter-header">
             <span class="hud-meter-label-wrap">
@@ -1336,7 +1442,7 @@
       </div>
 
       <div class="hud-bottom-hint">
-        WASD Hareket · Fare Nişan · F / Sağ Tık Fener · Shift Koş · E Saklan · M Harita · Esc Duraklat
+        WASD Hareket · Fare Nişan · F / Sağ Tık Fener · Shift Koş · E Saklan · Q / Sol Tık Şişe · M Harita · Esc Duraklat
       </div>
     </div>
 
@@ -1388,9 +1494,22 @@
         <p class="title-subtitle">Karanlık Labirent</p>
 
         <div class="title-best-record" aria-live="polite">
-          <span>En İyi Bölüm</span>
+          <span id="title-best-label">En İyi Bölüm · Normal</span>
           <strong id="title-best-level">1</strong>
         </div>
+
+        <div class="title-difficulty" role="radiogroup" aria-label="Zorluk">
+          <button type="button" class="difficulty-option" data-difficulty="kolay" role="radio" aria-checked="false">
+            <span class="difficulty-key" aria-hidden="true">1</span>Kolay
+          </button>
+          <button type="button" class="difficulty-option" data-difficulty="normal" role="radio" aria-checked="true" data-selected="true">
+            <span class="difficulty-key" aria-hidden="true">2</span>Normal
+          </button>
+          <button type="button" class="difficulty-option" data-difficulty="kabus" role="radio" aria-checked="false">
+            <span class="difficulty-key" aria-hidden="true">3</span>Kabus
+          </button>
+        </div>
+        <p id="title-difficulty-desc" class="title-difficulty-desc" aria-live="polite">3 can · 1 şişe · karanlık nasıl tasarlandıysa öyle</p>
 
         <div class="title-actions">
           <button id="btn-start" class="btn btn-primary" type="button" data-start="true">
@@ -1413,6 +1532,8 @@
         <span class="hint-sep" aria-hidden="true">·</span>
         E Saklan
         <span class="hint-sep" aria-hidden="true">·</span>
+        Q / Sol Tık Şişe
+        <span class="hint-sep" aria-hidden="true">·</span>
         M Harita
         <span class="hint-sep" aria-hidden="true">·</span>
         Esc / P Duraklat
@@ -1429,9 +1550,11 @@
           <ul class="howto-list">
             <li><strong>WASD / Ok Tuşları:</strong> Hareket et · <strong>Shift:</strong> Koş (dayanıklılık harcar).</li>
             <li><strong>Fare:</strong> Feneri yönlendir · <strong>F / Sağ Tık:</strong> Feneri açıp kapat.</li>
+            <li><strong>Q / Sol Tık:</strong> Şişeyi imlecin olduğu yere fırlat. Kırılma sesi Gezgin'i ve Av Köpeği'ni oraya çeker (Gölge sese aldırmaz). Seni kovalayan canavar seni hâlâ görüyorsa yalnızca bir an duraklayıp sese döner; gözden kaybolduysan kovalamayı bırakıp şişeye gider. En fazla 3 şişe taşıyabilirsin; yerdekileri üstünden geçerek toplarsın.</li>
             <li><strong>M:</strong> Keşfedilen koridor haritasını göster · <strong>E:</strong> Kayıp notları oku / dolaba saklan · <strong>Esc / P:</strong> Duraklat · <strong>V:</strong> Ses.</li>
             <li><strong>Dolaplar:</strong> Duvardaki dolaba <strong>E</strong> ile girip çık. İçerideyken seni göremezler ama nefesin (dayanıklılık) tükenir; biterse nefes nefese dışarı fırlarsın. Girdiğini gören canavar kapıyı açar, Av Köpeği yakına gelirse kokunu alır.</li>
             <li>Labirentteki tüm <strong>altın anahtarları</strong> topla, açılan çıkış kapısına ulaş ve her bölüm sonunda bir <strong>geliştirme</strong> seç.</li>
+            <li><strong>Zorluk:</strong> Ana menüde <strong>Kolay / Normal / Kabus</strong> seç (1, 2, 3 tuşları ya da ok tuşları). Her zorluğun en iyi bölüm rekoru ayrı tutulur.</li>
           </ul>
         </div>
 
@@ -1595,6 +1718,17 @@
         hideDiscoverRange: 44,       // A monster that saw you hide drags you out within this range (px)
         hideSniffRange: 74,          // Av Köpeği starts sniffing an occupied closet within this range (px)
         hideSniffTime: 1.7,          // Seconds of sniffing before the hound finds you
+
+        // Throwable glass bottles (Q / left click): shatter noise lures Gezgin & Av Köpeği away
+        bottleMaxCarry: 3,           // Most bottles the player can carry at once
+        bottleThrowSpeed: 560,       // Flight speed of a thrown bottle (px/s)
+        bottleThrowMaxDist: 400,     // Farthest a bottle can be thrown (px)
+        bottleThrowMinDist: 70,      // Shortest throw, so a click on yourself still lands ahead (px)
+        bottleThrowCooldown: 0.4,    // Seconds between two throws
+        bottleShatterRadius: 540,    // Hearing distance of the shatter (not reduced by Sessiz Adım)
+        bottleClinkRadius: 190,      // Hearing distance of picking a bottle up off the floor
+        bottleMaxPickups: 3,         // Cap on bottles lying around per level
+        bottleStaggerDuration: 1.0,  // A chaser that still sees you freezes this long, looking at the shatter (s)
 
         // Explored area memory & toggleable map (M)
         exploredOutlineAlpha: 0.095, // Faint remembered wall outlines in unlit explored corridors
@@ -1842,6 +1976,13 @@
         }
 
         _onMouseDown(event) {
+          // Left click on the game canvas throws a bottle (clicks on HUD buttons are ignored)
+          if (event.button === 0 && event.target === this.canvas) {
+            if (typeof this.onKeyAction === 'function') {
+              this.onKeyAction('MouseLeft');
+            }
+            return;
+          }
           // Right mouse button toggles flashlight during gameplay
           if (event.button === 2) {
             event.preventDefault();
@@ -2328,7 +2469,24 @@
             if (spot) hidingSpots.push(spot);
           }
 
-          return { exitDoor, keys, batteries, noteSpots, hidingSpots };
+          // 6. Leave a few empty glass bottles lying around to throw as distractions
+          const bottleCount = Math.min(CONFIG.bottleMaxPickups, 1 + Math.floor(Math.max(1, level) / 3));
+          const bottles = [];
+          for (let i = 0; i < bottleCount; i++) {
+            const cell = pickSpreadCell(false, 2);
+            if (!cell) break;
+            const pos = this.cellToWorldCenter(cell.col, cell.row);
+            bottles.push({
+              col: cell.col,
+              row: cell.row,
+              x: pos.x + (rng() - 0.5) * 12,
+              y: pos.y + (rng() - 0.5) * 12,
+              rot: rng() * Math.PI * 2,
+              collected: false,
+            });
+          }
+
+          return { exitDoor, keys, batteries, noteSpots, hidingSpots, bottles };
         }
 
         /**
@@ -4653,6 +4811,10 @@
           this.angle = 0;
           this.radius = CONFIG.gezginRadius;
           this.speedScale = speedScale;
+          this.detectScale = 1; // Difficulty multiplier on vision range (set by Game)
+          this.seesPlayer = false; // Whether the player was in sight on the last update
+          this.distractTimer = 0; // Seconds left frozen, staring at a bottle shatter
+          this.distractAngle = 0;
 
           this.state = 'wander'; // 'wander' | 'chase' | 'search'
           this.lastKnownX = x;
@@ -4666,6 +4828,28 @@
           this._wanderTarget = null;
           this._prevCell = null;
           this.animTime = Math.random() * 10;
+        }
+
+        /**
+         * Gezgin ignores footsteps, but a shattering bottle within earshot pulls it away
+         * to search the spot (an active chase is never interrupted).
+         */
+        onDistraction(x, y, radius, maze) {
+          if (Math.hypot(x - this.x, y - this.y) > radius) return false;
+          if (this.state === 'chase' && this.seesPlayer) {
+            // Still has eyes on you: only flinches toward the crash for a moment
+            this.distractTimer = CONFIG.bottleStaggerDuration;
+            this.distractAngle = Math.atan2(y - this.y, x - this.x);
+            return true;
+          }
+          this.state = 'search';
+          this.loseSightTimer = 0;
+          this.lastKnownX = x;
+          this.lastKnownY = y;
+          this.searchTimer = CONFIG.gezginSearchDuration;
+          this.knowsHidingSpot = false;
+          this._rebuildPathTo(x, y, maze);
+          return true;
         }
 
         /**
@@ -4691,6 +4875,7 @@
           ) {
             detectRange = Math.max(detectRange, CONFIG.gezginBeamAlertRange);
           }
+          detectRange *= this.detectScale;
 
           if (dist > detectRange && dist > CONFIG.gezginProximityDetect) {
             return false;
@@ -4708,7 +4893,24 @@
             return;
           }
 
+          // Startled by a bottle while still seeing the player: freeze and stare at the noise
+          if (this.distractTimer > 0) {
+            this.distractTimer = Math.max(0, this.distractTimer - dt);
+            const decay = Math.exp(-14 * dt);
+            this.vx *= decay;
+            this.vy *= decay;
+            let diff = (this.distractAngle - this.angle) % (Math.PI * 2);
+            if (diff >= Math.PI) diff -= Math.PI * 2;
+            if (diff < -Math.PI) diff += Math.PI * 2;
+            this.angle += diff * (1 - Math.exp(-12 * dt));
+            this.x += this.vx * dt;
+            this.y += this.vy * dt;
+            this._resolveWallCollisions(maze);
+            return;
+          }
+
           const seesPlayer = this.canSeePlayer(player, maze, lighting);
+          this.seesPlayer = seesPlayer;
 
           if (seesPlayer) {
             this.state = 'chase';
@@ -5041,6 +5243,10 @@
           this.angle = 0;
           this.radius = CONFIG.avKopegiRadius;
           this.speedScale = speedScale;
+          this.detectScale = 1; // Difficulty multiplier on vision range (set by Game)
+          this.seesPlayer = false; // Whether the player was in sight on the last update
+          this.distractTimer = 0; // Seconds left frozen, staring at a bottle shatter
+          this.distractAngle = 0;
 
           this.state = 'wander'; // 'wander' | 'investigate' | 'chase' | 'search'
           this.targetX = x;
@@ -5055,6 +5261,26 @@
           this._wanderTarget = null;
           this._prevCell = null;
           this.animTime = Math.random() * 10;
+        }
+
+        /**
+         * Bottle shatter: a chasing hound that still sees you only flinches toward it;
+         * one that lost sight of you abandons the chase to investigate the crash.
+         */
+        onDistraction(x, y, radius, maze) {
+          if (Math.hypot(x - this.x, y - this.y) > radius) return false;
+          if (this.state === 'chase') {
+            if (this.seesPlayer) {
+              this.distractTimer = CONFIG.bottleStaggerDuration;
+              this.distractAngle = Math.atan2(y - this.y, x - this.x);
+              this.alertPulse = 1;
+              return true;
+            }
+            this.state = 'search';
+            this.loseSightTimer = 0;
+          }
+          this.knowsHidingSpot = false;
+          return this.onNoise(x, y, radius, maze);
         }
 
         /** Alerts the hound if a sound occurs within the noise's audible radius */
@@ -5082,7 +5308,8 @@
           const dist = Math.hypot(dx, dy);
 
           const beamState = lighting ? lighting.getBeamState() : { active: false };
-          const detectRange = beamState.active ? CONFIG.avKopegiDetectLightOn : CONFIG.avKopegiDetectLightOff;
+          const detectRange =
+            (beamState.active ? CONFIG.avKopegiDetectLightOn : CONFIG.avKopegiDetectLightOff) * this.detectScale;
 
           if (dist > detectRange && dist > CONFIG.gezginProximityDetect) {
             return false;
@@ -5102,7 +5329,24 @@
             return;
           }
 
+          // Startled by a bottle while still seeing the player: freeze and stare at the noise
+          if (this.distractTimer > 0) {
+            this.distractTimer = Math.max(0, this.distractTimer - dt);
+            const decay = Math.exp(-14 * dt);
+            this.vx *= decay;
+            this.vy *= decay;
+            let diff = (this.distractAngle - this.angle) % (Math.PI * 2);
+            if (diff >= Math.PI) diff -= Math.PI * 2;
+            if (diff < -Math.PI) diff += Math.PI * 2;
+            this.angle += diff * (1 - Math.exp(-12 * dt));
+            this.x += this.vx * dt;
+            this.y += this.vy * dt;
+            this._resolveWallCollisions(maze);
+            return;
+          }
+
           const seesPlayer = this.canSeePlayer(player, maze, lighting);
+          this.seesPlayer = seesPlayer;
           if (seesPlayer) {
             this.state = 'chase';
             this.targetX = player.x;
@@ -6351,6 +6595,85 @@
           osc.stop(now + 0.36);
         }
 
+        /** Soft cloth whoosh of a bottle leaving the hand */
+        playBottleThrow() {
+          if (!this._canPlay()) return;
+          const ctx = this.ctx;
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.Q.value = 1.4;
+          bp.frequency.setValueAtTime(900, now);
+          bp.frequency.exponentialRampToValueAtTime(2400, now + 0.16);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(0.07, now + 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.2);
+          src.connect(bp);
+          bp.connect(gain);
+          gain.connect(this.masterGain);
+          src.start(now, Math.random() * 1.5, 0.22);
+        }
+
+        /** Glass shattering on stone: bright crash burst plus scattered tinkling shards */
+        playBottleShatter(pan = 0, gainScale = 1) {
+          if (!this._canPlay()) return;
+          const ctx = this.ctx;
+          const now = ctx.currentTime;
+          const level = Math.max(0.15, Math.min(1, gainScale));
+
+          const crash = ctx.createBufferSource();
+          crash.buffer = this.noiseBuffer;
+          const hp = ctx.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 2200;
+          const cGain = ctx.createGain();
+          cGain.gain.setValueAtTime(0.3 * level, now);
+          cGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+          crash.connect(hp);
+          hp.connect(cGain);
+          this._connectWithPan(cGain, pan);
+          crash.start(now, Math.random() * 1.2, 0.28);
+
+          for (let i = 0; i < 6; i++) {
+            const t = now + 0.02 + Math.random() * 0.32;
+            const ping = ctx.createOscillator();
+            ping.type = 'sine';
+            ping.frequency.setValueAtTime(2600 + Math.random() * 3200, t);
+            const pGain = ctx.createGain();
+            pGain.gain.setValueAtTime(0.0001, t);
+            pGain.gain.linearRampToValueAtTime(0.05 * level, t + 0.004);
+            pGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09 + Math.random() * 0.08);
+            ping.connect(pGain);
+            this._connectWithPan(pGain, pan);
+            ping.start(t);
+            ping.stop(t + 0.2);
+          }
+        }
+
+        /** Two glass bottles clinking as one is picked up */
+        playBottlePickup() {
+          if (!this._canPlay()) return;
+          const ctx = this.ctx;
+          const now = ctx.currentTime;
+          for (let i = 0; i < 2; i++) {
+            const t = now + i * 0.07;
+            const osc = ctx.createOscillator();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(i === 0 ? 1850 : 2320, t);
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.linearRampToValueAtTime(0.08, t + 0.004);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            osc.start(t);
+            osc.stop(t + 0.18);
+          }
+        }
+
         /** Heavy iron lock clank + grinding stone exit door opening */
         playDoorOpen() {
           if (!this._canPlay()) return;
@@ -6864,7 +7187,8 @@
 
           // Level progression, stacking upgrades, persistent best record & goals
           this.level = 1;
-          this.bestLevel = this._loadBestLevel();
+          this.difficulty = this._loadDifficulty();
+          this.bestLevel = this._loadBestLevel(this.difficulty);
           this.upgrades = {};
           this.noiseScale = 1;
           this.pendingUpgradeChoices = [];
@@ -6877,6 +7201,10 @@
           this._hideCooldown = 0;
           this._hideSniffTimer = 0;
           this._flashlightBeforeHide = false;
+          this.bottleCount = 1;
+          this.bottlePickups = [];
+          this.thrownBottles = [];
+          this._bottleCooldown = 0;
           this.collectedNoteIds = this._loadCollectedNoteIds();
           this._noteReturnState = 'playing';
           this.exitDoor = null;
@@ -6980,6 +7308,13 @@
             hudStaminaValue: document.getElementById('hud-stamina-value'),
             hudStaminaFill: document.getElementById('hud-stamina-fill'),
             titleBestLevel: document.getElementById('title-best-level'),
+            titleBestLabel: document.getElementById('title-best-label'),
+            titleDifficultyDesc: document.getElementById('title-difficulty-desc'),
+            difficultyButtons:
+              typeof document.querySelectorAll === 'function'
+                ? Array.from(document.querySelectorAll('[data-difficulty]'))
+                : [],
+            hudBottles: document.getElementById('hud-bottles'),
             pauseLevel: document.getElementById('pause-level'),
             pauseKeys: document.getElementById('pause-keys'),
             pauseMazeSize: document.getElementById('pause-maze-size'),
@@ -7023,16 +7358,19 @@
           this._lastUnlockedState = null;
           this._lastHeartsDisplayed = -1;
           this._lastMaxHeartsDisplayed = -1;
+          this._lastBottlesDisplayed = -1;
 
           this._onResize = this._onResize.bind(this);
           this._loop = this._loop.bind(this);
 
           this._bindUI();
           this._syncBestLevelUI();
+          this._syncDifficultyUI();
           this._onResize();
           window.addEventListener('resize', this._onResize);
 
-          // Generate initial Level 1 maze and goals
+          // Generate initial Level 1 maze and goals (with the saved difficulty applied)
+          this._resetRunUpgrades();
           this.loadLevel(1, { resetBattery: true, resetHearts: true, showBanner: false });
 
           // Support ?autostart=1 for automated testing or quick launch
@@ -7161,10 +7499,116 @@
           ];
         }
 
-        _loadBestLevel() {
+        /**
+         * Difficulty presets chosen on the title screen. Each one scales monsters,
+         * battery drain and starting supplies; Kabus also adds an extra Gezgin.
+         */
+        static get DIFFICULTY_PRESETS() {
+          return {
+            kolay: {
+              id: 'kolay',
+              name: 'Kolay',
+              desc: '4 can · 2 şişe · daha yavaş ve dalgın canavarlar · pil daha geç biter',
+              hearts: 4,
+              bottles: 2,
+              monsterSpeed: 0.85,
+              monsterDetect: 0.8,
+              batteryDrain: 0.7,
+              extraMonsterFromLevel: 0,
+            },
+            normal: {
+              id: 'normal',
+              name: 'Normal',
+              desc: '3 can · 1 şişe · karanlık nasıl tasarlandıysa öyle',
+              hearts: 3,
+              bottles: 1,
+              monsterSpeed: 1,
+              monsterDetect: 1,
+              batteryDrain: 1,
+              extraMonsterFromLevel: 0,
+            },
+            kabus: {
+              id: 'kabus',
+              name: 'Kabus',
+              desc: '2 can · hızlı ve keskin gözlü canavarlar · pil çabuk biter · 2. bölümden fazladan Gezgin',
+              hearts: 2,
+              bottles: 1,
+              monsterSpeed: 1.12,
+              monsterDetect: 1.2,
+              batteryDrain: 1.3,
+              extraMonsterFromLevel: 2,
+            },
+          };
+        }
+
+        static getDifficultyPreset(id) {
+          const presets = Game.DIFFICULTY_PRESETS;
+          return presets[id] || presets.normal;
+        }
+
+        /** localStorage key of the best-level record (Normal keeps the original key) */
+        static getBestLevelStorageKey(difficulty = 'normal') {
+          return difficulty === 'normal' || !Game.DIFFICULTY_PRESETS[difficulty]
+            ? 'karanlik_best_level'
+            : `karanlik_best_level_${difficulty}`;
+        }
+
+        _loadDifficulty() {
           try {
             if (typeof window !== 'undefined' && window.localStorage) {
-              const raw = parseInt(window.localStorage.getItem('karanlik_best_level') || '1', 10);
+              const raw = window.localStorage.getItem('karanlik_difficulty');
+              if (raw && Game.DIFFICULTY_PRESETS[raw]) return raw;
+            }
+          } catch (_) {
+            // Ignore storage restrictions
+          }
+          return 'normal';
+        }
+
+        /** Picks a difficulty (title screen only, so a run never changes rules midway) */
+        setDifficulty(id) {
+          if (!Game.DIFFICULTY_PRESETS[id]) return false;
+          if (this.state !== 'title' && this.state !== 'howto') return false;
+          this.difficulty = id;
+          try {
+            if (typeof window !== 'undefined' && window.localStorage) {
+              window.localStorage.setItem('karanlik_difficulty', id);
+            }
+          } catch (_) {
+            // Ignore storage restrictions
+          }
+          this.bestLevel = this._loadBestLevel(id);
+          this._syncBestLevelUI();
+          this._syncDifficultyUI();
+          return true;
+        }
+
+        _cycleDifficulty(step) {
+          const ids = Object.keys(Game.DIFFICULTY_PRESETS);
+          const idx = Math.max(0, ids.indexOf(this.difficulty));
+          this.setDifficulty(ids[(idx + step + ids.length) % ids.length]);
+        }
+
+        _syncDifficultyUI() {
+          const preset = Game.getDifficultyPreset(this.difficulty);
+          const buttons = this.dom.difficultyButtons || [];
+          for (let i = 0; i < buttons.length; i++) {
+            const selected = buttons[i].dataset.difficulty === preset.id;
+            buttons[i].setAttribute('aria-checked', String(selected));
+            buttons[i].dataset.selected = String(selected);
+          }
+          if (this.dom.titleDifficultyDesc) {
+            this.dom.titleDifficultyDesc.textContent = preset.desc;
+          }
+          if (this.dom.titleBestLabel) {
+            this.dom.titleBestLabel.textContent = `En İyi Bölüm · ${preset.name}`;
+          }
+        }
+
+        _loadBestLevel(difficulty = 'normal') {
+          try {
+            if (typeof window !== 'undefined' && window.localStorage) {
+              const raw = parseInt(window.localStorage.getItem(Game.getBestLevelStorageKey(difficulty)) || '1', 10);
               if (Number.isFinite(raw) && raw >= 1) return raw;
             }
           } catch (_) {
@@ -7292,7 +7736,7 @@
             this.bestLevel = lvl;
             try {
               if (typeof window !== 'undefined' && window.localStorage) {
-                window.localStorage.setItem('karanlik_best_level', String(this.bestLevel));
+                window.localStorage.setItem(Game.getBestLevelStorageKey(this.difficulty), String(this.bestLevel));
               }
             } catch (_) {
               // Ignore storage restrictions
@@ -7306,7 +7750,7 @@
             this.dom.titleBestLevel.textContent = String(this.bestLevel);
           }
           if (this.dom.gameoverBest) {
-            this.dom.gameoverBest.textContent = `Bölüm ${this.bestLevel}`;
+            this.dom.gameoverBest.textContent = `Bölüm ${this.bestLevel} · ${Game.getDifficultyPreset(this.difficulty).name}`;
           }
         }
 
@@ -7316,6 +7760,14 @@
           this.pendingUpgradeChoices = [];
           this.player.resetUpgrades();
           this.lighting.resetUpgrades();
+
+          // A fresh run starts from the chosen difficulty's hearts, battery drain and bottles
+          const preset = Game.getDifficultyPreset(this.difficulty);
+          this.player.maxHearts = preset.hearts;
+          this.player.hearts = preset.hearts;
+          this.lighting.batteryDrainScale = preset.batteryDrain;
+          this.bottleCount = Math.min(CONFIG.bottleMaxCarry, preset.bottles);
+          this._bottleCooldown = 0;
         }
 
         _pickRandomUpgrades(count = 3) {
@@ -7415,8 +7867,17 @@
          * - Level 5+: introduces Gölge (freezes in flashlight beam)
          * Caps cleanly at CONFIG.maxMonsters (6) so late levels stay intense yet beatable.
          */
-        static getMonsterRosterForLevel(level) {
+        static getMonsterRosterForLevel(level, difficulty = 'normal') {
           const lvl = Math.max(1, Math.floor(level));
+          const roster = Game._getBaseMonsterRoster(lvl);
+          const extraFrom = Game.getDifficultyPreset(difficulty).extraMonsterFromLevel;
+          if (extraFrom > 0 && lvl >= extraFrom && roster.length < CONFIG.maxMonsters) {
+            roster.push('gezgin');
+          }
+          return roster;
+        }
+
+        static _getBaseMonsterRoster(lvl) {
           const presets = [
             ['gezgin'],                                                          // Level 1
             ['gezgin', 'gezgin'],                                                // Level 2
@@ -7433,8 +7894,8 @@
           return ['gezgin', 'gezgin', 'avkopegi', 'avkopegi', 'golge', 'golge'].slice(0, CONFIG.maxMonsters);
         }
 
-        static getMonsterCountForLevel(level) {
-          return Game.getMonsterRosterForLevel(level).length;
+        static getMonsterCountForLevel(level, difficulty = 'normal') {
+          return Game.getMonsterRosterForLevel(level, difficulty).length;
         }
 
         _bindUI() {
@@ -7461,6 +7922,15 @@
               this._resetRunUpgrades();
               this.loadLevel(1, { resetBattery: true, resetHearts: true, showBanner: false });
               this.setState('playing');
+            });
+          }
+
+          const difficultyButtons = this.dom.difficultyButtons || [];
+          for (let i = 0; i < difficultyButtons.length; i++) {
+            difficultyButtons[i].addEventListener('click', (e) => {
+              e.currentTarget.blur();
+              this.audio.unlock();
+              this.setDifficulty(e.currentTarget.dataset.difficulty);
             });
           }
 
@@ -7582,6 +8052,15 @@
           }
 
           if (this.state === 'title') {
+            const pickMap = { Digit1: 'kolay', Digit2: 'normal', Digit3: 'kabus' };
+            if (code in pickMap) {
+              this.setDifficulty(pickMap[code]);
+              return;
+            }
+            if (code === 'ArrowLeft' || code === 'ArrowRight') {
+              this._cycleDifficulty(code === 'ArrowLeft' ? -1 : 1);
+              return;
+            }
             if (code === 'Enter' || code === 'Space') {
               this._resetRunUpgrades();
               this.loadLevel(1, { resetBattery: true, resetHearts: true, showBanner: false });
@@ -7648,6 +8127,16 @@
             } else if (code === 'KeyM') {
               this.showMap = !this.showMap;
               this._needsRender = true;
+            } else if (code === 'KeyQ' || code === 'MouseLeft') {
+              if (this.input.hasMouseMoved) {
+                const target = this.input.getMouseWorld(this.camera, this.viewWidth, this.viewHeight);
+                this.throwBottle(target.x, target.y);
+              } else {
+                this.throwBottle(
+                  this.player.x + Math.cos(this.player.angle) * CONFIG.bottleThrowMaxDist,
+                  this.player.y + Math.sin(this.player.angle) * CONFIG.bottleThrowMaxDist
+                );
+              }
             }
             return;
           }
@@ -7670,18 +8159,112 @@
           }
 
           // Spawn a subtle expanding visual sound ring at the noise source
+          this._spawnNoiseRipple(x, y, Math.min(120, scaledRadius * 0.28), 0.4);
+        }
+
+        _spawnNoiseRipple(x, y, maxRadius, duration) {
+          if (!this.noiseRipples) return;
           for (let i = 0; i < this.noiseRipples.length; i++) {
             const r = this.noiseRipples[i];
             if (!r.active) {
               r.active = true;
               r.x = x;
               r.y = y;
-              r.maxRadius = Math.min(120, scaledRadius * 0.28);
+              r.maxRadius = maxRadius;
               r.age = 0;
-              r.duration = 0.4;
+              r.duration = duration;
               break;
             }
           }
+        }
+
+        /**
+         * A deliberate lure (shattered bottle): Gezgin goes to search the spot and
+         * Av Köpeği rushes to investigate. Gölge cannot be fooled by sound.
+         */
+        emitDistraction(x, y, radius) {
+          let lured = 0;
+          for (let i = 0; i < this.monsters.length; i++) {
+            const m = this.monsters[i];
+            let reacted = false;
+            if (typeof m.onDistraction === 'function') {
+              reacted = m.onDistraction(x, y, radius, this.maze);
+            } else if (typeof m.onNoise === 'function') {
+              reacted = m.onNoise(x, y, radius, this.maze);
+            }
+            if (reacted) lured++;
+          }
+          this._spawnNoiseRipple(x, y, Math.min(170, radius * 0.32), 0.75);
+          return lured;
+        }
+
+        /** Throws a bottle toward a world point; it shatters where it lands or on the first wall */
+        throwBottle(targetX, targetY) {
+          if (this.state !== 'playing' || this.player.hidden) return false;
+          if (this.bottleCount <= 0 || this._bottleCooldown > 0) return false;
+
+          const px = this.player.x;
+          const py = this.player.y;
+          let dx = targetX - px;
+          let dy = targetY - py;
+          let dist = Math.hypot(dx, dy);
+          if (!Number.isFinite(dist) || dist < 1e-3) {
+            dx = Math.cos(this.player.angle);
+            dy = Math.sin(this.player.angle);
+            dist = CONFIG.bottleThrowMaxDist;
+          }
+          const len = Math.hypot(dx, dy);
+          const ux = dx / len;
+          const uy = dy / len;
+          const flight = Math.max(CONFIG.bottleThrowMinDist, Math.min(CONFIG.bottleThrowMaxDist, dist));
+
+          this.thrownBottles.push({ x: px, y: py, ux, uy, travel: 0, flight, spin: Math.atan2(uy, ux) });
+          this.bottleCount--;
+          this._bottleCooldown = CONFIG.bottleThrowCooldown;
+          if (this.audio) this.audio.playBottleThrow();
+          this._syncHUD();
+          return true;
+        }
+
+        /** Moves bottles in flight (sub-stepped against walls) and shatters them on landing */
+        _updateThrownBottles(dt) {
+          if (this._bottleCooldown > 0) {
+            this._bottleCooldown = Math.max(0, this._bottleCooldown - dt);
+          }
+          for (let i = this.thrownBottles.length - 1; i >= 0; i--) {
+            const b = this.thrownBottles[i];
+            const step = Math.min(CONFIG.bottleThrowSpeed * dt, b.flight - b.travel);
+            const subSteps = Math.max(1, Math.ceil(step / 8));
+            const sub = step / subSteps;
+            let hitWall = false;
+            for (let k = 0; k < subSteps; k++) {
+              const nx = b.x + b.ux * sub;
+              const ny = b.y + b.uy * sub;
+              const cell = this.maze.worldToCell(nx, ny);
+              if (this.maze.isWall(cell.col, cell.row)) {
+                hitWall = true;
+                break;
+              }
+              b.x = nx;
+              b.y = ny;
+              b.travel += sub;
+            }
+            b.spin += dt * 15;
+            if (hitWall || b.travel >= b.flight - 0.01) {
+              this.thrownBottles.splice(i, 1);
+              this._shatterBottle(b.x, b.y);
+            }
+          }
+        }
+
+        _shatterBottle(x, y) {
+          const dist = Math.hypot(x - this.player.x, y - this.player.y);
+          if (this.audio) {
+            const pan = Math.max(-1, Math.min(1, (x - this.player.x) / 420));
+            this.audio.playBottleShatter(pan, 1 - dist / (CONFIG.bottleShatterRadius * 1.5));
+          }
+          if (this.pickupParticles) this._spawnPickupBurst(x, y, '#bfe3d6', 12);
+          return this.emitDistraction(x, y, CONFIG.bottleShatterRadius);
         }
 
         /** Loads a level (growing maze up to 31x31, placing keys/batteries/exit & level monsters) */
@@ -7718,6 +8301,9 @@
           });
           this.nearbyNote = null;
           this.hidingSpots = goals.hidingSpots || [];
+          this.bottlePickups = goals.bottles || [];
+          this.thrownBottles.length = 0;
+          this._bottleCooldown = 0;
           this.nearbyHidingSpot = null;
           this._hideCooldown = 0;
           this._hideSniffTimer = 0;
@@ -7728,14 +8314,19 @@
           this.dripEmitters = dampZones.dripEmitters;
 
           // Spawn balanced level monster roster (Gezgin L1+, Av Köpeği L3+, Gölge L5+)
-          const roster = Game.getMonsterRosterForLevel(this.level);
-          const speedScale = this.level <= 1 ? 0.88 : Math.min(1.16, 0.92 + (this.level - 1) * 0.035);
+          const preset = Game.getDifficultyPreset(this.difficulty);
+          const roster = Game.getMonsterRosterForLevel(this.level, this.difficulty);
+          const baseSpeedScale = this.level <= 1 ? 0.88 : Math.min(1.16, 0.92 + (this.level - 1) * 0.035);
+          const speedScale = baseSpeedScale * preset.monsterSpeed;
           const monsterSpawns = this.maze.findMonsterSpawns(roster.length, this.level);
           this.monsters = monsterSpawns.map((sp, idx) => {
             const kind = roster[idx] || 'gezgin';
-            if (kind === 'avkopegi') return new AvKopegi(sp.x, sp.y, speedScale);
-            if (kind === 'golge') return new Golge(sp.x, sp.y, speedScale);
-            return new Gezgin(sp.x, sp.y, speedScale);
+            let monster;
+            if (kind === 'avkopegi') monster = new AvKopegi(sp.x, sp.y, speedScale);
+            else if (kind === 'golge') monster = new Golge(sp.x, sp.y, speedScale);
+            else monster = new Gezgin(sp.x, sp.y, speedScale);
+            if ('detectScale' in monster) monster.detectScale = preset.monsterDetect;
+            return monster;
           });
 
           const spawn = this.maze.cellToWorldCenter(this.maze.startCell.col, this.maze.startCell.row);
@@ -7927,7 +8518,7 @@
             this.dom.gameoverElapsed.textContent = this._formatElapsed();
           }
           if (this.dom.gameoverBest) {
-            this.dom.gameoverBest.textContent = `Bölüm ${this.bestLevel}`;
+            this.dom.gameoverBest.textContent = `Bölüm ${this.bestLevel} · ${Game.getDifficultyPreset(this.difficulty).name}`;
           }
         }
 
@@ -8055,6 +8646,9 @@
           // Rotate flashlight smoothly, drain battery if on, update flicker & beam dust motes from hand muzzle
           const flashlightMuzzle = this.player.getFlashlightMuzzle(this.lighting.beamAngle, this.maze);
           this.lighting.update(dt, this.player.angle, flashlightMuzzle.x, flashlightMuzzle.y, true);
+
+          // Bottles in flight shatter on landing and lure monsters before they move this frame
+          this._updateThrownBottles(dt);
 
           // Update all monsters and check contact damage
           if (this._updateMonsters(dt)) {
@@ -8324,6 +8918,8 @@
 
             // A frozen Gölge caught in the flashlight beam cannot attack the player
             if (m.frozen) continue;
+            // A monster startled by a bottle is busy staring at the noise
+            if (m.distractTimer > 0) continue;
             // Monsters brushing past a closet cannot touch the player inside (discovery is handled in _updateHiding)
             if (this.player.hidden) continue;
 
@@ -8589,6 +9185,23 @@
             }
           }
 
+          // 2b. Empty bottles (only picked up with room in the bag; a quiet clink)
+          if (this.bottleCount < CONFIG.bottleMaxCarry) {
+            for (let i = 0; i < this.bottlePickups.length; i++) {
+              const b = this.bottlePickups[i];
+              if (b.collected) continue;
+              if (Math.hypot(px - b.x, py - b.y) <= pickupR) {
+                b.collected = true;
+                this.bottleCount++;
+                if (this.audio) this.audio.playBottlePickup();
+                this._spawnPickupBurst(b.x, b.y, '#9fd0b8', 8);
+                this.emitNoise(b.x, b.y, CONFIG.bottleClinkRadius);
+                this._syncHUD();
+                break;
+              }
+            }
+          }
+
           // 3. Exit door animation & between-level upgrade screen trigger
           if (this.exitDoor && this.exitDoor.open) {
             this.exitDoor.openProgress = Math.min(1, this.exitDoor.openProgress + dt * 2.2);
@@ -8663,6 +9276,16 @@
             if (this.dom.hudHeartsContainer) {
               this.dom.hudHeartsContainer.setAttribute('aria-label', `${this.player.hearts} can kaldı`);
             }
+          }
+
+          // Bottle count icons
+          if (this.dom.hudBottles && (force || this._lastBottlesDisplayed !== this.bottleCount)) {
+            this._lastBottlesDisplayed = this.bottleCount;
+            const icons = this.dom.hudBottles.querySelectorAll('.hud-bottle');
+            for (let i = 0; i < icons.length; i++) {
+              icons[i].dataset.filled = String(i < this.bottleCount);
+            }
+            this.dom.hudBottles.setAttribute('aria-label', `${this.bottleCount} şişe`);
           }
 
           // Movement status label
@@ -8837,6 +9460,7 @@
             this._renderKeyDistantGlows(ctx);
             this._renderMonsterEyes(ctx);
             this._renderNoiseRipples(ctx);
+            this._renderThrownBottles(ctx);
             this._renderPickupParticles(ctx);
             if (this.state === 'playing' && this.nearbyNote && !this.nearbyNote.collected) {
               this._renderNotePrompt(ctx, this.nearbyNote.x, this.nearbyNote.y, 'E: Oku');
@@ -9166,6 +9790,18 @@
             ctx.restore();
           }
 
+          // Empty glass bottles on the floor (visible only when lit)
+          for (let i = 0; i < this.bottlePickups.length; i++) {
+            const b = this.bottlePickups[i];
+            if (b.collected) continue;
+            if (!this.lighting.isPointLit(b.x, b.y, this.maze, px, py)) continue;
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+            ctx.beginPath();
+            ctx.ellipse(b.x, b.y + 3, 11, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            this._drawBottle(ctx, b.x, b.y, b.rot, 1);
+          }
+
           // Hidden "Kayıp Notlar" (weathered paper notes visible strictly when lit by the flashlight)
           const beamOn = this.lighting.getBeamState().active;
           if (beamOn) {
@@ -9228,6 +9864,50 @@
 
               ctx.restore();
             }
+          }
+        }
+
+        /** Small green glass bottle lying on its side, neck pointing along rot */
+        _drawBottle(ctx, x, y, rot, alpha = 1) {
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rot);
+          ctx.globalAlpha *= alpha;
+          ctx.fillStyle = 'rgba(58, 104, 82, 0.92)';
+          ctx.strokeStyle = 'rgba(176, 222, 196, 0.75)';
+          ctx.lineWidth = 1.1;
+          ctx.beginPath();
+          ctx.moveTo(-8, -4);
+          ctx.lineTo(3, -4);
+          ctx.lineTo(6, -2);
+          ctx.lineTo(10, -2);
+          ctx.lineTo(10, 2);
+          ctx.lineTo(6, 2);
+          ctx.lineTo(3, 4);
+          ctx.lineTo(-8, 4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Highlight glint along the glass
+          ctx.strokeStyle = 'rgba(226, 248, 236, 0.7)';
+          ctx.beginPath();
+          ctx.moveTo(-6, -2);
+          ctx.lineTo(2, -2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        /** Bottles in flight: always visible (your own throw), arcing above a ground shadow */
+        _renderThrownBottles(ctx) {
+          for (let i = 0; i < this.thrownBottles.length; i++) {
+            const b = this.thrownBottles[i];
+            const t = b.flight > 0 ? Math.min(1, b.travel / b.flight) : 1;
+            const height = Math.sin(Math.PI * t) * (10 + b.flight * 0.06);
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+            ctx.beginPath();
+            ctx.ellipse(b.x, b.y + 3, 7, 3.2, 0, 0, Math.PI * 2);
+            ctx.fill();
+            this._drawBottle(ctx, b.x, b.y - height, b.spin, 0.95);
           }
         }
 

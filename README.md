@@ -10,6 +10,8 @@ Karanlık bir labirentte geçen, yukarıdan bakışlı bir korku kaçış oyunu.
   - **Gezgin:** Işıkta görünen uzun karaltı. Feneri açık tutarsan seni daha uzaktan fark eder.
   - **Av Köpeği** (3. bölümden itibaren): Sese gider. Koşma, eşya toplama ve fener tıklaması onu çeker.
   - **Gölge** (5. bölümden itibaren): Fener üstüne vurduğunda donar, karanlıkta hızla yaklaşır.
+- **Şişeler:** Yerdeki boş şişeleri topla (en fazla 3), imlecin olduğu yere fırlat. Şişe düştüğü yerde ya da çarptığı duvarda kırılır; ses Gezgin'i ve Av Köpeği'ni oraya çeker. Gölge sese aldırmaz. Seni kovalayan canavar seni hâlâ görüyorsa yalnızca bir saniye duraklayıp sese döner (bu sırada vuramaz); gözden kaybolduysan kovalamayı bırakıp şişeye gider.
+- **Zorluk:** Ana menüde Kolay / Normal / Kabus seçilir. Can, başlangıç şişesi, canavar hızı ve görüşü, pil tüketimi buna göre değişir; Kabus'ta 2. bölümden itibaren fazladan bir Gezgin çıkar. Her zorluğun en iyi bölüm rekoru ayrı tutulur.
 - **Dolaplar:** Duvarlara gömülü dolaplara saklanabilirsin. İçerideyken canavarlar seni göremez ama nefesin (dayanıklılık) tükenir. Girdiğini gören canavar kapıyı açar, Av Köpeği yakına gelirse kokunu alır.
 - **Bölüm arası güçlendirmeler**, labirente saklanmış **kayıp notlar** ve en iyi bölüm rekoru tarayıcıda saklanır.
 
@@ -22,6 +24,8 @@ Karanlık bir labirentte geçen, yukarıdan bakışlı bir korku kaçış oyunu.
 | Fare | Nişan / fener yönü |
 | F / Sağ tık | Feneri aç/kapat |
 | E | Kayıp notu oku / dolaba saklan, dolaptan çık |
+| Q / Sol tık | Şişe fırlat |
+| 1 / 2 / 3, ← → | Ana menüde zorluk seç |
 | M | Keşfedilen alan haritası |
 | Esc / P | Duraklat |
 | R | Bölümü yeniden başlat |

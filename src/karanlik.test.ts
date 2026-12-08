@@ -1024,3 +1024,293 @@ test('Game closet flow: unseen monsters pass by, hounds sniff the player out, em
   assert.ok(events.includes('gasp'));
   assert.ok(events.includes(`noise:${CONFIG.hideGaspNoiseRadius}`));
 });
+
+/** Same 9x9 test hallway as the Gezgin test: row 4 open (col 1..7) plus an alcove at (6, 2..3) */
+function makeHallwayMaze(Maze: any, cs = 76) {
+  const maze = new Maze(cs);
+  maze.size = 9;
+  maze.grid = [
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 0, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 0, 1, 1]),
+    new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+  ];
+  return maze;
+}
+
+test('Gezgin walks over to search a shattered bottle within earshot', () => {
+  const { CONFIG, Maze, Player, Lighting, Gezgin } = loadKaranlikClasses();
+  const cs = 76;
+  const maze = makeHallwayMaze(Maze, cs);
+  const lighting = new Lighting();
+  lighting.flashlightOn = false;
+  const player = new Player(6.5 * cs, 2.5 * cs, 0); // tucked away in the alcove, out of sight
+  const gezgin = new Gezgin(1.5 * cs, 4.5 * cs, 1);
+  const bottleX = 5.5 * cs;
+  const bottleY = 4.5 * cs;
+
+  assert.equal(gezgin.onDistraction(bottleX, bottleY, 100, maze), false, 'too far away to hear it');
+  assert.equal(gezgin.state, 'wander');
+
+  gezgin.knowsHidingSpot = true;
+  assert.equal(gezgin.onDistraction(bottleX, bottleY, CONFIG.bottleShatterRadius, maze), true);
+  assert.equal(gezgin.state, 'search');
+  assert.equal(gezgin.lastKnownX, bottleX);
+  assert.equal(gezgin.knowsHidingSpot, false, 'a lured Gezgin forgets the closet it saw');
+
+  const startDist = Math.hypot(gezgin.x - bottleX, gezgin.y - bottleY);
+  for (let i = 0; i < 30; i++) gezgin.update(0.05, player, maze, lighting);
+  const afterDist = Math.hypot(gezgin.x - bottleX, gezgin.y - bottleY);
+  assert.ok(afterDist < startDist - 100, `Gezgin should head to the shards (${startDist} -> ${afterDist})`);
+
+});
+
+test('A chasing monster that still sees you only flinches at a bottle; one that lost you goes to the shards', () => {
+  const { CONFIG, Maze, Player, Lighting, Gezgin, AvKopegi } = loadKaranlikClasses();
+  const cs = 76;
+  const maze = makeHallwayMaze(Maze, cs);
+  const lighting = new Lighting();
+  const player = new Player(1.5 * cs, 4.5 * cs, 0);
+  const bottleX = 6.5 * cs;
+  const bottleY = 3.5 * cs; // in the alcove, behind the chaser
+
+  for (const make of [
+    () => new Gezgin(3.5 * cs, 4.5 * cs, 1),
+    () => new AvKopegi(3.5 * cs, 4.5 * cs, 1),
+  ]) {
+    // In sight: chase continues after a brief freeze facing the crash
+    const m = make();
+    m.update(0.05, player, maze, lighting);
+    assert.equal(m.state, 'chase');
+    assert.equal(m.seesPlayer, true);
+    assert.equal(m.onDistraction(bottleX, bottleY, CONFIG.bottleShatterRadius, maze), true);
+    assert.equal(m.state, 'chase', `${m.name} keeps hunting a player it can see`);
+    assert.ok(m.distractTimer > 0);
+    const frozenX = m.x;
+    for (let t = 0; t < CONFIG.bottleStaggerDuration - 0.1; t += 0.05) m.update(0.05, player, maze, lighting);
+    assert.ok(Math.abs(m.x - frozenX) < 12, `${m.name} stays put while startled`);
+    const facing = Math.atan2(bottleY - m.y, bottleX - m.x);
+    assert.ok(Math.abs(Math.atan2(Math.sin(m.angle - facing), Math.cos(m.angle - facing))) < 0.4, 'looks at the noise');
+    for (let i = 0; i < 6; i++) m.update(0.05, player, maze, lighting);
+    assert.equal(m.distractTimer, 0);
+    assert.ok(m.x < frozenX - 5, `${m.name} resumes the chase afterwards`);
+
+    // Out of sight (still in the chase grace period): abandons you for the shards
+    const lost = make();
+    lost.update(0.05, player, maze, lighting);
+    lighting.flashlightOn = false;
+    player.x = 6.5 * cs;
+    player.y = 2.5 * cs;
+    lost.update(0.05, player, maze, lighting);
+    assert.equal(lost.seesPlayer, false);
+    assert.equal(lost.state, 'chase', 'still inside lose-sight grace');
+    assert.equal(lost.onDistraction(1.5 * cs, 4.5 * cs, CONFIG.bottleShatterRadius, maze), true);
+    assert.notEqual(lost.state, 'chase', `${lost.name} drops the chase`);
+    assert.equal(lost.distractTimer, 0);
+    lighting.flashlightOn = true;
+    player.x = 1.5 * cs;
+    player.y = 4.5 * cs;
+  }
+});
+
+test('A monster startled by a bottle cannot hit the player', () => {
+  const { Game, Player } = loadKaranlikClasses();
+  const player = new Player(100, 100, 0);
+  let hits = 0;
+  const startled: any = {
+    type: 'gezgin', x: 104, y: 100, radius: 15, state: 'chase', attackCooldown: 0, distractTimer: 0.5,
+    update() {},
+  };
+  const harness: any = {
+    player,
+    monsters: [startled],
+    maze: {},
+    lighting: { battery: 100 },
+    audio: { playMonsterGrowl() {}, update() {} },
+    _applyMonsterHit: () => (hits++, false),
+    _triggerGlitch() {},
+    _wasMonsterVeryClose: true,
+    _proximityGlitchCooldown: 1,
+  };
+  Game.prototype._updateMonsters.call(harness, 0.016);
+  assert.equal(hits, 0);
+  startled.distractTimer = 0;
+  Game.prototype._updateMonsters.call(harness, 0.016);
+  assert.equal(hits, 1);
+});
+
+function makeBottleHarness(Game: any, Player: any, Maze: any, monsters: any[]) {
+  const events: string[] = [];
+  const cs = 76;
+  const maze = makeHallwayMaze(Maze, cs);
+  const harness: any = {
+    state: 'playing',
+    player: new Player(1.5 * cs, 4.5 * cs, 0),
+    maze,
+    monsters,
+    bottleCount: 2,
+    thrownBottles: [],
+    _bottleCooldown: 0,
+    audio: {
+      playBottleThrow: () => events.push('throw'),
+      playBottleShatter: () => events.push('shatter'),
+    },
+    _syncHUD: () => {},
+  };
+  for (const name of [
+    'throwBottle',
+    '_updateThrownBottles',
+    '_shatterBottle',
+    'emitDistraction',
+    '_spawnNoiseRipple',
+  ]) {
+    harness[name] = Game.prototype[name].bind(harness);
+  }
+  return { harness, events, cs };
+}
+
+test('Thrown bottle flies toward the cursor, stops at walls, shatters and lures Gezgin and Av Köpeği but not Gölge', () => {
+  const { CONFIG, Game, Player, Maze } = loadKaranlikClasses();
+  const calls: string[] = [];
+  const gezgin: any = { type: 'gezgin', onDistraction: () => (calls.push('gezgin'), true) };
+  const hound: any = { type: 'avkopegi', onNoise: (_x: number, _y: number, r: number) => (calls.push(`hound:${r}`), true) };
+  const golge: any = { type: 'golge' };
+  const { harness, events, cs } = makeBottleHarness(Game, Player, Maze, [gezgin, hound, golge]);
+
+  // Aim straight down the hallway, far beyond max range: it lands after bottleThrowMaxDist
+  assert.equal(harness.throwBottle(harness.player.x + 2000, harness.player.y), true);
+  assert.equal(harness.bottleCount, 1);
+  assert.ok(events.includes('throw'));
+  assert.equal(harness.throwBottle(harness.player.x + 2000, harness.player.y), false, 'cooldown blocks a second throw');
+
+  for (let i = 0; i < 60 && harness.thrownBottles.length > 0; i++) harness._updateThrownBottles(1 / 60);
+  assert.equal(harness.thrownBottles.length, 0, 'bottle must land');
+  assert.ok(events.includes('shatter'));
+  assert.deepEqual(calls, ['gezgin', `hound:${CONFIG.bottleShatterRadius}`], 'Gölge has no ears for it');
+
+  // Throwing into the wall right above the player shatters on the wall face, never inside it
+  calls.length = 0;
+  harness._bottleCooldown = 0;
+  assert.equal(harness.throwBottle(harness.player.x, harness.player.y - 300), true);
+  let landed: any = null;
+  const origShatter = harness._shatterBottle;
+  harness._shatterBottle = (x: number, y: number) => {
+    landed = { x, y };
+    return origShatter(x, y);
+  };
+  for (let i = 0; i < 60 && harness.thrownBottles.length > 0; i++) harness._updateThrownBottles(1 / 60);
+  assert.ok(landed, 'bottle must shatter on the wall');
+  const cell = harness.maze.worldToCell(landed.x, landed.y);
+  assert.equal(harness.maze.isWall(cell.col, cell.row), false, 'shards must land on the floor side');
+  assert.ok(landed.y > 4 * cs - 1 && landed.y <= 4.5 * cs, 'stopped at the wall face above the corridor');
+  assert.equal(harness.bottleCount, 0);
+
+  // Out of bottles, or hiding in a closet: nothing to throw
+  harness._bottleCooldown = 0;
+  assert.equal(harness.throwBottle(harness.player.x + 200, harness.player.y), false);
+  harness.bottleCount = 1;
+  harness.player.hidden = true;
+  assert.equal(harness.throwBottle(harness.player.x + 200, harness.player.y), false);
+});
+
+test('Maze.placeLevelGoals leaves bottles on free floor cells, more of them in later levels', () => {
+  const { CONFIG, Maze } = loadKaranlikClasses();
+  const rng = createSeededRng(77);
+  const maze = new Maze(76).generate(21, rng);
+  const goals = maze.placeLevelGoals(6, rng);
+  assert.equal(goals.bottles.length, Math.min(CONFIG.bottleMaxPickups, 3));
+
+  const taken = new Set<string>([`${maze.startCell.col},${maze.startCell.row}`]);
+  for (const item of [goals.exitDoor, ...goals.keys, ...goals.batteries, ...goals.noteSpots]) {
+    taken.add(`${item.col},${item.row}`);
+  }
+  for (const b of goals.bottles) {
+    assert.equal(maze.isWall(b.col, b.row), false);
+    assert.equal(taken.has(`${b.col},${b.row}`), false, 'bottle must not share a cell with another goal');
+    assert.equal(b.collected, false);
+  }
+
+  const early = new Maze(76).generate(11, createSeededRng(5)).placeLevelGoals(1, createSeededRng(6));
+  assert.equal(early.bottles.length, 1, 'level 1 leaves a single bottle');
+});
+
+test('Difficulty presets scale hearts, battery drain, bottles, monster speed/vision and Kabus roster', () => {
+  const { CONFIG, Game, Player, Lighting, Maze, Gezgin } = loadKaranlikClasses();
+  const { kolay, normal, kabus } = Game.DIFFICULTY_PRESETS;
+  assert.ok(kolay.hearts > normal.hearts && normal.hearts > kabus.hearts);
+  assert.ok(kolay.batteryDrain < 1 && kabus.batteryDrain > 1);
+  assert.ok(kolay.monsterSpeed < 1 && kabus.monsterSpeed > 1);
+  assert.equal(normal.monsterSpeed, 1);
+  assert.equal(Game.getDifficultyPreset('bogus').id, 'normal');
+
+  // Normal keeps the original best-level key so existing records survive
+  assert.equal(Game.getBestLevelStorageKey('normal'), 'karanlik_best_level');
+  assert.equal(Game.getBestLevelStorageKey('kabus'), 'karanlik_best_level_kabus');
+
+  // Kabus adds one Gezgin from level 2, still capped at maxMonsters
+  assert.deepEqual(Game.getMonsterRosterForLevel(1, 'kabus'), Game.getMonsterRosterForLevel(1));
+  assert.equal(Game.getMonsterCountForLevel(2, 'kabus'), Game.getMonsterCountForLevel(2) + 1);
+  assert.equal(Game.getMonsterCountForLevel(30, 'kabus'), CONFIG.maxMonsters);
+  assert.deepEqual(Game.getMonsterRosterForLevel(4, 'kolay'), Game.getMonsterRosterForLevel(4));
+
+  // A new run applies the chosen preset
+  for (const preset of [kolay, normal, kabus]) {
+    const harness: any = { difficulty: preset.id, player: new Player(0, 0, 0), lighting: new Lighting() };
+    Game.prototype._resetRunUpgrades.call(harness);
+    assert.equal(harness.player.maxHearts, preset.hearts);
+    assert.equal(harness.player.hearts, preset.hearts);
+    assert.equal(harness.lighting.batteryDrainScale, preset.batteryDrain);
+    assert.equal(harness.bottleCount, preset.bottles);
+  }
+
+  // Lower vision on Kolay: a Gezgin that would just spot the lit player no longer does
+  const cs = 76;
+  const maze = makeHallwayMaze(Maze, cs);
+  const lighting = new Lighting();
+  const player = new Player(1.5 * cs, 4.5 * cs, 0);
+  const gezgin = new Gezgin(player.x + CONFIG.gezginDetectLightOn - 20, player.y, 1);
+  assert.equal(gezgin.canSeePlayer(player, maze, lighting), true);
+  gezgin.detectScale = kolay.monsterDetect;
+  assert.equal(gezgin.canSeePlayer(player, maze, lighting), false);
+});
+
+test('Difficulty can only change on the title screen', () => {
+  const { Game } = loadKaranlikClasses();
+  const harness: any = {
+    state: 'playing',
+    difficulty: 'normal',
+    dom: {},
+    _loadBestLevel: () => 1,
+    _syncBestLevelUI: () => {},
+    _syncDifficultyUI: () => {},
+  };
+  assert.equal(Game.prototype.setDifficulty.call(harness, 'kabus'), false);
+  assert.equal(harness.difficulty, 'normal');
+  harness.state = 'title';
+  assert.equal(Game.prototype.setDifficulty.call(harness, 'kabus'), true);
+  assert.equal(harness.difficulty, 'kabus');
+  assert.equal(Game.prototype.setDifficulty.call(harness, 'nope'), false);
+  harness._cycleDifficulty = Game.prototype._cycleDifficulty.bind(harness);
+  harness.setDifficulty = Game.prototype.setDifficulty.bind(harness);
+  harness._cycleDifficulty(1);
+  assert.equal(harness.difficulty, 'kolay', 'cycling wraps around');
+});
+
+test('Input left click throws only when it lands on the game canvas, not on HUD buttons', () => {
+  const { Input, dispatch } = loadKaranlikClasses();
+  const fakeCanvas = {
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 800 }),
+  };
+  const fired: string[] = [];
+  const input = new Input(fakeCanvas, (code: string) => fired.push(code));
+
+  dispatch('window', 'mousedown', { button: 0, target: { id: 'btn-mute' }, preventDefault() {} });
+  dispatch('window', 'mousedown', { button: 0, target: fakeCanvas, preventDefault() {} });
+  assert.deepEqual(fired, ['MouseLeft']);
+  input.destroy();
+});
