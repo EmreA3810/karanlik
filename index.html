@@ -141,6 +141,8 @@
       body[data-state='paused'] #title-screen,
       body[data-state='upgrade'] #title-screen,
       body[data-state='gameover'] #title-screen,
+      body[data-state='daily'] #title-screen,
+      body[data-state='ending'] #title-screen,
       body[data-state='howto'] #title-screen {
         opacity: 0;
         visibility: hidden;
@@ -1059,6 +1061,181 @@
         color: var(--text-muted);
       }
 
+      /* Daily maze result modal */
+      #daily-modal {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 50% 45%, rgba(30, 24, 12, 0.72), rgba(4, 4, 7, 0.92));
+        opacity: 0;
+        visibility: hidden;
+        z-index: 35;
+      }
+
+      body[data-state='daily'] #daily-modal {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+
+      .daily-date {
+        margin-top: -10px;
+        font-size: 12px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+
+      .daily-new-record {
+        font-size: 12px;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--accent-amber-bright);
+        text-shadow: 0 0 14px rgba(240, 190, 122, 0.45);
+      }
+
+      #daily-modal .gameover-stats .stat-value {
+        font-variant-numeric: tabular-nums;
+      }
+
+      .title-daily-info {
+        margin-top: -8px;
+        font-size: 12px;
+        letter-spacing: 0.06em;
+        color: var(--text-faint);
+      }
+
+      .title-daily-info strong {
+        color: var(--accent-amber-bright);
+        font-family: var(--font-mono);
+        font-weight: 600;
+      }
+
+      /* Secret ending: one line at a time, rising daylight, eyes opening in the dark */
+      #ending-screen {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #020204;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 900ms ease, visibility 900ms ease;
+        z-index: 45;
+        overflow: hidden;
+      }
+
+      body[data-state='ending'] #ending-screen {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+
+      .ending-light {
+        position: absolute;
+        inset: 0;
+        background:
+          radial-gradient(ellipse 46% 60% at 50% -8%, rgba(255, 244, 214, 0.98), rgba(246, 220, 168, 0.42) 42%, rgba(0, 0, 0, 0) 76%),
+          linear-gradient(180deg, rgba(240, 214, 160, 0.16), rgba(0, 0, 0, 0) 60%);
+        opacity: 0;
+        transform-origin: 50% 0%;
+        pointer-events: none;
+      }
+
+      .ending-eyes {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      .ending-eye-pair {
+        position: absolute;
+        display: flex;
+        gap: 11px;
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.6);
+        transition:
+          opacity 1.1s ease,
+          transform 1.1s ease;
+      }
+
+      .ending-eye-pair[data-on='true'] {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(var(--eye-scale, 1));
+      }
+
+      .ending-eye-pair span {
+        width: 10px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--eye);
+        box-shadow:
+          0 0 8px 2px var(--eye),
+          0 0 28px 8px var(--eye-glow);
+      }
+
+      .ending-stage {
+        position: relative;
+        width: min(660px, calc(100vw - 48px));
+        min-height: 9em;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+      }
+
+      .ending-title {
+        position: absolute;
+        font-family: var(--font-display);
+        font-size: 32px;
+        letter-spacing: 0.32em;
+        color: var(--text-primary);
+        opacity: 0;
+      }
+
+      .ending-line {
+        font-family: var(--font-display);
+        font-size: 21px;
+        line-height: 1.65;
+        color: #d8cfbd;
+        text-shadow: 0 0 14px rgba(0, 0, 0, 0.85), 0 0 3px rgba(0, 0, 0, 0.9);
+        opacity: 0;
+        filter: blur(0);
+      }
+
+      .ending-line.is-final {
+        color: #e46368;
+        letter-spacing: 0.05em;
+      }
+
+      .ending-actions {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 8vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 900ms ease,
+          visibility 900ms ease;
+      }
+
+      .ending-actions[data-visible='true'] {
+        opacity: 1;
+        visibility: visible;
+      }
+
+      .ending-hint {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--text-faint);
+      }
+
       /* Game Over Modal */
       #gameover-modal {
         display: flex;
@@ -1515,10 +1692,17 @@
           <button id="btn-start" class="btn btn-primary" type="button" data-start="true">
             Başla
           </button>
+          <button id="btn-daily" class="btn" type="button">
+            Günlük Labirent
+          </button>
           <button id="btn-howto" class="btn" type="button">
             Nasıl Oynanır
           </button>
+          <button id="btn-ending" class="btn" type="button" hidden>
+            Gizli Son
+          </button>
         </div>
+        <p id="title-daily-info" class="title-daily-info" aria-live="polite">Bugünün labirentini henüz oynamadın</p>
       </div>
 
       <p class="title-controls-hint">
@@ -1535,6 +1719,8 @@
         Q / Sol Tık Şişe
         <span class="hint-sep" aria-hidden="true">·</span>
         M Harita
+        <span class="hint-sep" aria-hidden="true">·</span>
+        G Günlük
         <span class="hint-sep" aria-hidden="true">·</span>
         Esc / P Duraklat
       </p>
@@ -1554,6 +1740,8 @@
             <li><strong>M:</strong> Keşfedilen koridor haritasını göster · <strong>E:</strong> Kayıp notları oku / dolaba saklan · <strong>Esc / P:</strong> Duraklat · <strong>V:</strong> Ses.</li>
             <li><strong>Dolaplar:</strong> Duvardaki dolaba <strong>E</strong> ile girip çık. İçerideyken seni göremezler ama nefesin (dayanıklılık) tükenir; biterse nefes nefese dışarı fırlarsın. Girdiğini gören canavar kapıyı açar, Av Köpeği yakına gelirse kokunu alır.</li>
             <li>Labirentteki tüm <strong>altın anahtarları</strong> topla, açılan çıkış kapısına ulaş ve her bölüm sonunda bir <strong>geliştirme</strong> seç.</li>
+            <li><strong>Günlük Labirent:</strong> Her gün herkes için aynı labirent. Normal zorlukta, tek bölüm; en hızlı çıkış süren o gün için kaydedilir.</li>
+            <li><strong>Kayıp Notlar:</strong> 10 notun hepsini bulursan gizli bir son açılır; sonra ana menüden yeniden izleyebilirsin.</li>
             <li><strong>Zorluk:</strong> Ana menüde <strong>Kolay / Normal / Kabus</strong> seç (1, 2, 3 tuşları ya da ok tuşları). Her zorluğun en iyi bölüm rekoru ayrı tutulur.</li>
           </ul>
         </div>
@@ -1658,7 +1846,7 @@
         <p class="gameover-subtitle">Karanlık seni yakaladı</p>
         <div class="modal-stats gameover-stats">
           <div class="stat-item">
-            <span class="stat-label">Ulaşılan Bölüm</span>
+            <span id="gameover-level-label" class="stat-label">Ulaşılan Bölüm</span>
             <span id="gameover-level" class="stat-value">1</span>
           </div>
           <div class="stat-item">
@@ -1666,7 +1854,7 @@
             <span id="gameover-elapsed" class="stat-value">00:00</span>
           </div>
           <div class="stat-item">
-            <span class="stat-label">En İyi Rekor</span>
+            <span id="gameover-best-label" class="stat-label">En İyi Rekor</span>
             <span id="gameover-best" class="stat-value">Bölüm 1</span>
           </div>
         </div>
@@ -1674,6 +1862,47 @@
           <button id="btn-retry" class="btn btn-primary" type="button">Tekrar Dene</button>
           <button id="btn-gameover-title" class="btn" type="button">Ana Menü</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Daily maze result -->
+    <div id="daily-modal" class="overlay" role="dialog" aria-modal="true" aria-label="Günlük Labirent Tamamlandı">
+      <div class="modal-card">
+        <h2 class="modal-title">GÜNLÜK LABİRENT</h2>
+        <p id="daily-result-date" class="daily-date">9 Aralık 2026</p>
+        <p id="daily-result-new" class="daily-new-record" hidden>Yeni Günlük Rekor</p>
+        <div class="modal-stats gameover-stats">
+          <div class="stat-item">
+            <span class="stat-label">Süren</span>
+            <span id="daily-result-time" class="stat-value">00:00.0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Bugünün En İyisi</span>
+            <span id="daily-result-best" class="stat-value">00:00.0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Deneme</span>
+            <span id="daily-result-attempts" class="stat-value">1</span>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-daily-retry" class="btn btn-primary" type="button">Tekrar Dene</button>
+          <button id="btn-daily-title" class="btn" type="button">Ana Menü</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Secret ending (unlocked by collecting all lost notes) -->
+    <div id="ending-screen" class="overlay" role="dialog" aria-modal="true" aria-label="Gizli Son">
+      <div id="ending-light" class="ending-light" aria-hidden="true"></div>
+      <div id="ending-eyes" class="ending-eyes" aria-hidden="true"></div>
+      <div class="ending-stage">
+        <h2 id="ending-title" class="ending-title">SON · YÜZEY</h2>
+        <p id="ending-line" class="ending-line" aria-live="polite"></p>
+      </div>
+      <div id="ending-actions" class="ending-actions" data-visible="false">
+        <button id="btn-ending-close" class="btn btn-primary" type="button">Ana Menü</button>
+        <span class="ending-hint">Enter / Boşluk · atlamak için de basabilirsin</span>
       </div>
     </div>
 
@@ -6595,6 +6824,43 @@
           osc.stop(now + 0.36);
         }
 
+        /**
+         * A breathy voice-like whisper from behind: formant-filtered noise shaped into
+         * three uneven syllables, slightly off to one side.
+         */
+        playWhisper() {
+          if (!this._canPlay()) return;
+          const ctx = this.ctx;
+          const now = ctx.currentTime + 0.05;
+          const syllables = [
+            { at: 0, dur: 0.32, f1: 900, f2: 2300 },
+            { at: 0.38, dur: 0.26, f1: 650, f2: 1900 },
+            { at: 0.7, dur: 0.5, f1: 800, f2: 2600 },
+          ];
+          for (let i = 0; i < syllables.length; i++) {
+            const syl = syllables[i];
+            const t = now + syl.at;
+            const src = ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.linearRampToValueAtTime(0.16, t + syl.dur * 0.3);
+            gain.gain.linearRampToValueAtTime(0.09, t + syl.dur * 0.7);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + syl.dur);
+            for (const f of [syl.f1, syl.f2]) {
+              const bp = ctx.createBiquadFilter();
+              bp.type = 'bandpass';
+              bp.frequency.setValueAtTime(f, t);
+              bp.frequency.linearRampToValueAtTime(f * 0.85, t + syl.dur);
+              bp.Q.value = 7;
+              src.connect(bp);
+              bp.connect(gain);
+            }
+            this._connectWithPan(gain, -0.55);
+            src.start(t, Math.random() * 1.5, syl.dur + 0.05);
+          }
+        }
+
         /** Soft cloth whoosh of a bottle leaving the hand */
         playBottleThrow() {
           if (!this._canPlay()) return;
@@ -7187,6 +7453,16 @@
 
           // Level progression, stacking upgrades, persistent best record & goals
           this.level = 1;
+          this.mode = 'normal'; // 'normal' (endless levels) | 'daily' (one seeded maze, timed)
+          this.dailyKey = Game.getDailyKey();
+          this.dailyRecord = this._loadDailyRecord();
+          this._pendingEnding = false;
+          this._endingReturnState = 'title';
+          this._endingTime = 0;
+          this._endingTimeline = null;
+          this._endingLight = 0;
+          this._endingCues = new Set();
+          this._endingNextBeat = 0;
           this.difficulty = this._loadDifficulty();
           this.bestLevel = this._loadBestLevel(this.difficulty);
           this.upgrades = {};
@@ -7315,6 +7591,24 @@
                 ? Array.from(document.querySelectorAll('[data-difficulty]'))
                 : [],
             hudBottles: document.getElementById('hud-bottles'),
+            btnDaily: document.getElementById('btn-daily'),
+            btnEnding: document.getElementById('btn-ending'),
+            titleDailyInfo: document.getElementById('title-daily-info'),
+            dailyResultDate: document.getElementById('daily-result-date'),
+            dailyResultNew: document.getElementById('daily-result-new'),
+            dailyResultTime: document.getElementById('daily-result-time'),
+            dailyResultBest: document.getElementById('daily-result-best'),
+            dailyResultAttempts: document.getElementById('daily-result-attempts'),
+            btnDailyRetry: document.getElementById('btn-daily-retry'),
+            btnDailyTitle: document.getElementById('btn-daily-title'),
+            endingLight: document.getElementById('ending-light'),
+            endingEyes: document.getElementById('ending-eyes'),
+            endingTitle: document.getElementById('ending-title'),
+            endingLine: document.getElementById('ending-line'),
+            endingActions: document.getElementById('ending-actions'),
+            btnEndingClose: document.getElementById('btn-ending-close'),
+            gameoverLevelLabel: document.getElementById('gameover-level-label'),
+            gameoverBestLabel: document.getElementById('gameover-best-label'),
             pauseLevel: document.getElementById('pause-level'),
             pauseKeys: document.getElementById('pause-keys'),
             pauseMazeSize: document.getElementById('pause-maze-size'),
@@ -7366,6 +7660,7 @@
           this._bindUI();
           this._syncBestLevelUI();
           this._syncDifficultyUI();
+          this._syncTitleExtras();
           this._onResize();
           window.addEventListener('resize', this._onResize);
 
@@ -7497,6 +7792,411 @@
                 'Eğer bu kâğıdı fenerinin ışığında okuyorsan, bizim bıraktığımız yerden yürüyorsun demektir.\n\nFenerini sakın söndürme, sese dikkat et... ve karanlıkta kırmızı gözlü bir Gezgin görürsen ona adımla seslenme. Artık orada ben yokum.',
             },
           ];
+        }
+
+        /** Level rules (maze size, keys, monster roster) used for the daily maze */
+        static get DAILY_LEVEL() {
+          return 4;
+        }
+
+        /** Local calendar date as YYYY-MM-DD: everyone on the same day gets the same maze */
+        static getDailyKey(date = new Date()) {
+          const y = date.getFullYear();
+          const m = String(date.getMonth() + 1).padStart(2, '0');
+          const d = String(date.getDate()).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        }
+
+        /** FNV-1a hash of the date key into a 32-bit seed */
+        static getDailySeed(key) {
+          const text = `karanlik:${key}`;
+          let h = 0x811c9dc5;
+          for (let i = 0; i < text.length; i++) {
+            h ^= text.charCodeAt(i);
+            h = Math.imul(h, 0x01000193) >>> 0;
+          }
+          return h >>> 0;
+        }
+
+        /** Deterministic Mulberry32 PRNG so a seed always builds the same maze */
+        static createSeededRng(seed) {
+          let state = seed >>> 0;
+          return () => {
+            state = (state + 0x6d2b79f5) >>> 0;
+            let t = Math.imul(state ^ (state >>> 15), 1 | state);
+            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+          };
+        }
+
+        static formatDailyDate(key) {
+          const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+          const [y, m, d] = String(key).split('-').map((n) => parseInt(n, 10));
+          if (!y || !m || !d) return String(key);
+          return `${d} ${months[m - 1]} ${y}`;
+        }
+
+        /** mm:ss.t (tenths) for timed daily runs */
+        static formatRunTime(seconds) {
+          if (!Number.isFinite(seconds) || seconds < 0) return '—';
+          const tenths = Math.floor(seconds * 10);
+          const mins = String(Math.floor(tenths / 600)).padStart(2, '0');
+          const secs = String(Math.floor((tenths % 600) / 10)).padStart(2, '0');
+          return `${mins}:${secs}.${tenths % 10}`;
+        }
+
+        _loadDailyRecord() {
+          const empty = { date: Game.getDailyKey(), best: null, attempts: 0, completions: 0 };
+          try {
+            if (typeof window !== 'undefined' && window.localStorage) {
+              const parsed = JSON.parse(window.localStorage.getItem('karanlik_daily') || 'null');
+              if (parsed && parsed.date === empty.date) {
+                return {
+                  date: parsed.date,
+                  best: Number.isFinite(parsed.best) ? parsed.best : null,
+                  attempts: Math.max(0, parseInt(parsed.attempts, 10) || 0),
+                  completions: Math.max(0, parseInt(parsed.completions, 10) || 0),
+                };
+              }
+            }
+          } catch (_) {
+            // Ignore storage restrictions or corrupt data
+          }
+          return empty;
+        }
+
+        _saveDailyRecord() {
+          try {
+            if (typeof window !== 'undefined' && window.localStorage) {
+              window.localStorage.setItem('karanlik_daily', JSON.stringify(this.dailyRecord));
+            }
+          } catch (_) {
+            // Ignore storage restrictions
+          }
+        }
+
+        /** Keeps the daily record pointed at today's date (it resets after midnight) */
+        _ensureDailyRecordForToday() {
+          this.dailyKey = Game.getDailyKey();
+          if (!this.dailyRecord || this.dailyRecord.date !== this.dailyKey) {
+            this.dailyRecord = { date: this.dailyKey, best: null, attempts: 0, completions: 0 };
+          }
+        }
+
+        /** Starts an endless run from level 1 with the chosen difficulty */
+        _startNormalRun(showBanner = false) {
+          this.mode = 'normal';
+          this._resetRunUpgrades();
+          this.loadLevel(1, { resetBattery: true, resetHearts: true, showBanner });
+          this.setState('playing');
+        }
+
+        /** Starts (or restarts) an attempt at today's seeded maze */
+        _startDailyRun() {
+          this.mode = 'daily';
+          this._ensureDailyRecordForToday();
+          this.dailyRecord.attempts += 1;
+          this._saveDailyRecord();
+          this._resetRunUpgrades();
+          this.loadLevel(Game.DAILY_LEVEL, { resetBattery: true, resetHearts: true, showBanner: true });
+          this.setState('playing');
+        }
+
+        /** Back to the menu with a fresh level-1 maze drifting in the background */
+        _returnToTitle() {
+          this.mode = 'normal';
+          this._resetRunUpgrades();
+          this.loadLevel(1, { resetBattery: true, resetHearts: true, showBanner: false });
+          this.setState('title');
+        }
+
+        /** Reaching the exit of the daily maze: record the time instead of offering upgrades */
+        _completeDaily() {
+          this._ensureDailyRecordForToday();
+          const time = this.elapsedPlayTime;
+          const record = this.dailyRecord;
+          const isNewBest = record.best === null || time < record.best;
+          if (isNewBest) record.best = time;
+          record.completions += 1;
+          this._saveDailyRecord();
+
+          if (this.dom.dailyResultDate) this.dom.dailyResultDate.textContent = Game.formatDailyDate(record.date);
+          if (this.dom.dailyResultTime) this.dom.dailyResultTime.textContent = Game.formatRunTime(time);
+          if (this.dom.dailyResultBest) this.dom.dailyResultBest.textContent = Game.formatRunTime(record.best);
+          if (this.dom.dailyResultAttempts) this.dom.dailyResultAttempts.textContent = String(record.attempts);
+          if (this.dom.dailyResultNew) this.dom.dailyResultNew.hidden = !isNewBest;
+          this.setState('daily');
+          return isNewBest;
+        }
+
+        /** Title screen extras: today's daily best and the unlocked secret ending button */
+        _syncTitleExtras() {
+          this._ensureDailyRecordForToday();
+          if (this.dom.titleDailyInfo) {
+            const best = this.dailyRecord.best;
+            if (best === null) {
+              this.dom.titleDailyInfo.textContent = 'Bugünün labirentini henüz bitirmedin';
+            } else {
+              this.dom.titleDailyInfo.innerHTML = '';
+              this.dom.titleDailyInfo.append('Bugünün en iyi süren: ');
+              const strong = document.createElement('strong');
+              strong.textContent = Game.formatRunTime(best);
+              this.dom.titleDailyInfo.appendChild(strong);
+            }
+          }
+          if (this.dom.btnEnding) {
+            this.dom.btnEnding.hidden = !this.isSecretEndingUnlocked();
+          }
+        }
+
+        isSecretEndingUnlocked() {
+          return this.collectedNoteIds.length >= Game.LOST_NOTES_CATALOG.length;
+        }
+
+        /**
+         * The ending told once every lost note has been read. Each line shows alone;
+         * light is the daylight level it leads toward, cue fires a sound when it appears.
+         */
+        static get SECRET_ENDING() {
+          return {
+            title: 'SON · YÜZEY',
+            lines: [
+              { text: 'On notu yan yana dizdin. Selim, Tarık, Leyla, Kerem...', light: 0 },
+              { text: 'Labirent onları unutturmak için yer değiştiriyordu. Ama sen hepsini okudun.', light: 0 },
+              { text: 'Koridorlar artık seni şaşırtamıyordu. Önündeki duvar sessizce aralandı.', light: 0.22, cue: 'door' },
+              { text: 'Taş basamaklar yukarıya, gün ışığına uzanıyordu.', light: 0.45 },
+              { text: 'Merdivenin dibinde kırmızı gözler belirdi. Üzerinde yırtık bir palto vardı.', light: 0.3, cue: 'growl' },
+              { text: 'Selim’in son satırını hatırladın: “Ona adımla seslenme.”', light: 0.36 },
+              { text: 'Sustun. Tırmandın. Kapağı ittiğinde ışık yüzüne vurdu.', light: 1 },
+            ],
+            finalLine: 'Arkandan, karanlığın içinden, biri senin adını fısıldadı.',
+            // Eyes opening in the dark after the blackout; the last pair is the player's own color
+            eyes: [
+              { color: '#e5484d', x: 24, y: 64 },
+              { color: '#f0a83a', x: 76, y: 60 },
+              { color: '#b9a2ff', x: 35, y: 80 },
+              { color: '#e5484d', x: 66, y: 82 },
+              { color: 'player', x: 50, y: 72, scale: 1.35 },
+            ],
+          };
+        }
+
+        /** Pure timing plan for the ending (seconds from the start), shared by playback and tests */
+        static buildEndingTimeline(ending = Game.SECRET_ENDING) {
+          const fadeIn = 1.0;
+          const fadeOut = 0.9;
+          const titleEnd = 3.0;
+          let t = titleEnd + 0.3;
+          const slots = ending.lines.map((line, idx) => {
+            const isLast = idx === ending.lines.length - 1;
+            const hold = Math.min(3.3, Math.max(1.9, 1.1 + line.text.length * 0.027)) + (isLast ? 0.9 : 0);
+            const slot = { start: t, fadeIn, hold, fadeOut, end: t + fadeIn + hold + fadeOut };
+            t = slot.end + 0.2;
+            return slot;
+          });
+          const blackoutAt = t + 0.2;
+          const eyesAt = [];
+          let eyeT = blackoutAt + 1.1;
+          for (let i = 0; i < ending.eyes.length; i++) {
+            if (i === ending.eyes.length - 1) eyeT += 0.7; // a beat of silence before the last pair
+            eyesAt.push(eyeT);
+            eyeT += 0.65;
+          }
+          const finalAt = eyesAt[eyesAt.length - 1] + 1.4;
+          const actionsAt = finalAt + 2.4;
+          return { titleEnd, fadeIn, fadeOut, slots, blackoutAt, eyesAt, finalAt, actionsAt };
+        }
+
+        /** Plays the secret ending; returnState is where the closing button leads afterwards */
+        _openEnding(returnState = 'title') {
+          this._endingReturnState = returnState;
+          try {
+            if (typeof window !== 'undefined' && window.localStorage) {
+              window.localStorage.setItem('karanlik_ending_seen', '1');
+            }
+          } catch (_) {
+            // Ignore storage restrictions
+          }
+
+          const ending = Game.SECRET_ENDING;
+          this._endingTimeline = Game.buildEndingTimeline(ending);
+          this._endingTime = 0;
+          this._endingLight = 0;
+          this._endingCues = new Set();
+          this._endingNextBeat = this._endingTimeline.blackoutAt + 0.4;
+          this._endingLineIndex = -2;
+
+          if (this.dom.endingTitle) this.dom.endingTitle.textContent = ending.title;
+          if (this.dom.endingLine) {
+            this.dom.endingLine.textContent = '';
+            this.dom.endingLine.classList.remove('is-final');
+          }
+          if (this.dom.endingActions) this.dom.endingActions.dataset.visible = 'false';
+          if (this.dom.btnEndingClose) {
+            this.dom.btnEndingClose.textContent = returnState === 'title' ? 'Ana Menü' : 'Karanlığa Dön';
+          }
+          if (this.dom.endingEyes) {
+            this.dom.endingEyes.innerHTML = '';
+            for (let i = 0; i < ending.eyes.length; i++) {
+              const eye = ending.eyes[i];
+              const color = eye.color === 'player' ? PLAYER_COLOR : eye.color;
+              const pair = document.createElement('div');
+              pair.className = 'ending-eye-pair';
+              pair.dataset.on = 'false';
+              pair.style.left = `${eye.x}%`;
+              pair.style.top = `${eye.y}%`;
+              pair.style.setProperty('--eye', color);
+              pair.style.setProperty('--eye-glow', `${color}55`);
+              pair.style.setProperty('--eye-scale', String(eye.scale || 1));
+              pair.appendChild(document.createElement('span'));
+              pair.appendChild(document.createElement('span'));
+              this.dom.endingEyes.appendChild(pair);
+            }
+          }
+          this._renderEndingFrame();
+          this.setState('ending');
+        }
+
+        /** Advances the ending clock, fires sound cues once, and redraws the overlay */
+        _updateEnding(dt) {
+          const tl = this._endingTimeline;
+          if (!tl) return;
+          this._endingTime += dt;
+          const t = this._endingTime;
+          const ending = Game.SECRET_ENDING;
+
+          for (let i = 0; i < tl.slots.length; i++) {
+            const cue = ending.lines[i].cue;
+            if (cue && t >= tl.slots[i].start) this._fireEndingCue(cue);
+          }
+          if (t >= tl.blackoutAt) this._fireEndingCue('blackout');
+          if (t >= tl.finalAt) this._fireEndingCue('whisper');
+
+          // Slow heartbeat in the dark while the eyes open, until the whisper has passed
+          if (t >= this._endingNextBeat && t < tl.finalAt + 2.4) {
+            this._endingNextBeat = t + 0.95;
+            if (this.audio) this.audio.playHeartbeat(0.75);
+          }
+
+          let lightTarget = 0;
+          for (let i = 0; i < tl.slots.length; i++) {
+            if (t >= tl.slots[i].start) lightTarget = ending.lines[i].light;
+          }
+          if (t >= tl.blackoutAt) {
+            this._endingLight = 0; // hard cut to black: something is behind you
+          } else {
+            this._endingLight += (lightTarget - this._endingLight) * (1 - Math.exp(-0.9 * dt));
+          }
+          this._renderEndingFrame();
+        }
+
+        _fireEndingCue(cue) {
+          if (this._endingCues.has(cue)) return;
+          this._endingCues.add(cue);
+          if (!this.audio) return;
+          if (cue === 'door') this.audio.playDoorOpen();
+          else if (cue === 'growl') this.audio.playMonsterGrowl('gezgin');
+          else if (cue === 'whisper') this.audio.playWhisper();
+        }
+
+        /** Opacity of a fade-in / hold / fade-out window at time t */
+        static fadeWindow(t, start, fadeIn, hold, fadeOut) {
+          if (t < start) return 0;
+          if (t < start + fadeIn) return (t - start) / fadeIn;
+          if (t < start + fadeIn + hold) return 1;
+          if (t < start + fadeIn + hold + fadeOut) return 1 - (t - start - fadeIn - hold) / fadeOut;
+          return 0;
+        }
+
+        _renderEndingFrame() {
+          const tl = this._endingTimeline;
+          if (!tl) return;
+          const t = this._endingTime;
+          const ending = Game.SECRET_ENDING;
+
+          if (this.dom.endingTitle) {
+            this.dom.endingTitle.style.opacity = Game.fadeWindow(t, 0.3, 1.0, tl.titleEnd - 2.1, 0.8).toFixed(3);
+          }
+
+          // Exactly one line on screen: the current story line, or the final whisper line
+          let index = -1;
+          let opacity = 0;
+          if (t >= tl.finalAt) {
+            index = ending.lines.length;
+            opacity = Math.min(1, (t - tl.finalAt) / 1.4);
+          } else {
+            for (let i = 0; i < tl.slots.length; i++) {
+              const sl = tl.slots[i];
+              if (t >= sl.start && t < sl.end) {
+                index = i;
+                opacity = Game.fadeWindow(t, sl.start, sl.fadeIn, sl.hold, sl.fadeOut);
+                break;
+              }
+            }
+          }
+          if (this.dom.endingLine) {
+            if (index !== this._endingLineIndex) {
+              this._endingLineIndex = index;
+              const isFinal = index === ending.lines.length;
+              this.dom.endingLine.textContent = index < 0 ? '' : isFinal ? ending.finalLine : ending.lines[index].text;
+              this.dom.endingLine.classList.toggle('is-final', isFinal);
+            }
+            this.dom.endingLine.style.opacity = opacity.toFixed(3);
+          }
+
+          if (this.dom.endingLight) {
+            const level = Math.max(0, Math.min(1, this._endingLight));
+            this.dom.endingLight.style.opacity = level.toFixed(3);
+            this.dom.endingLight.style.transform = `scaleY(${(0.55 + level * 0.65).toFixed(3)})`;
+          }
+
+          if (this.dom.endingEyes) {
+            const pairs = this.dom.endingEyes.children;
+            for (let i = 0; i < pairs.length; i++) {
+              const on = t >= tl.eyesAt[i];
+              if (pairs[i].dataset.on !== String(on)) pairs[i].dataset.on = String(on);
+            }
+          }
+
+          if (this.dom.endingActions) {
+            const visible = t >= tl.actionsAt;
+            if (this.dom.endingActions.dataset.visible !== String(visible)) {
+              this.dom.endingActions.dataset.visible = String(visible);
+            }
+          }
+        }
+
+        /** First key press jumps to the final moment; the next one leaves the ending */
+        _advanceEnding() {
+          const tl = this._endingTimeline;
+          if (tl && this._endingTime < tl.actionsAt) {
+            this._endingTime = tl.actionsAt;
+            this._endingLight = 0;
+            for (const cue of ['door', 'growl', 'blackout']) this._endingCues.add(cue);
+            this._fireEndingCue('whisper');
+            this._renderEndingFrame();
+            return;
+          }
+          this._closeEnding();
+        }
+
+        _closeEnding() {
+          const target = this._endingReturnState || 'title';
+          if (target === 'title') {
+            this._syncTitleExtras();
+          }
+          this.setState(target);
+        }
+
+        /** Closing a note: if it was the last missing one, the secret ending follows */
+        _closeNote() {
+          const target = this._noteReturnState || 'playing';
+          if (this._pendingEnding) {
+            this._pendingEnding = false;
+            this._openEnding(target);
+            return;
+          }
+          this.setState(target);
         }
 
         /**
@@ -7654,9 +8354,13 @@
           if (!entry) return;
 
           if (!this.collectedNoteIds.includes(entry.id)) {
+            const wasComplete = this.collectedNoteIds.length >= catalog.length;
             this.collectedNoteIds.push(entry.id);
             this.collectedNoteIds.sort((a, b) => a - b);
             this._saveCollectedNoteIds();
+            if (!wasComplete && this.collectedNoteIds.length >= catalog.length) {
+              this._pendingEnding = true;
+            }
           }
 
           this._noteReturnState = returnState;
@@ -7762,7 +8466,8 @@
           this.lighting.resetUpgrades();
 
           // A fresh run starts from the chosen difficulty's hearts, battery drain and bottles
-          const preset = Game.getDifficultyPreset(this.difficulty);
+          // (the daily maze is always Normal so every player faces the same rules)
+          const preset = Game.getDifficultyPreset(this.mode === 'daily' ? 'normal' : this.difficulty);
           this.player.maxHearts = preset.hearts;
           this.player.hearts = preset.hearts;
           this.lighting.batteryDrainScale = preset.batteryDrain;
@@ -7919,9 +8624,44 @@
             this.dom.btnStart.addEventListener('click', (e) => {
               e.currentTarget.blur();
               this.audio.unlock();
-              this._resetRunUpgrades();
-              this.loadLevel(1, { resetBattery: true, resetHearts: true, showBanner: false });
-              this.setState('playing');
+              this._startNormalRun(false);
+            });
+          }
+
+          if (this.dom.btnDaily) {
+            this.dom.btnDaily.addEventListener('click', (e) => {
+              e.currentTarget.blur();
+              this.audio.unlock();
+              this._startDailyRun();
+            });
+          }
+
+          if (this.dom.btnEnding) {
+            this.dom.btnEnding.addEventListener('click', (e) => {
+              e.currentTarget.blur();
+              this.audio.unlock();
+              if (this.isSecretEndingUnlocked()) this._openEnding('title');
+            });
+          }
+
+          if (this.dom.btnEndingClose) {
+            this.dom.btnEndingClose.addEventListener('click', (e) => {
+              e.currentTarget.blur();
+              this._closeEnding();
+            });
+          }
+
+          if (this.dom.btnDailyRetry) {
+            this.dom.btnDailyRetry.addEventListener('click', (e) => {
+              e.currentTarget.blur();
+              this._startDailyRun();
+            });
+          }
+
+          if (this.dom.btnDailyTitle) {
+            this.dom.btnDailyTitle.addEventListener('click', (e) => {
+              e.currentTarget.blur();
+              this._returnToTitle();
             });
           }
 
@@ -7952,6 +8692,10 @@
           if (this.dom.btnRegen) {
             this.dom.btnRegen.addEventListener('click', (e) => {
               e.currentTarget.blur();
+              if (this.mode === 'daily') {
+                if (this.state === 'playing' || this.state === 'paused') this._startDailyRun();
+                return;
+              }
               this.loadLevel(this.level, { resetBattery: true, resetHearts: true, showBanner: true });
               if (this.state === 'paused') {
                 this.setState('playing');
@@ -7980,6 +8724,10 @@
           if (this.dom.btnPauseRegen) {
             this.dom.btnPauseRegen.addEventListener('click', (e) => {
               e.currentTarget.blur();
+              if (this.mode === 'daily') {
+                this._startDailyRun();
+                return;
+              }
               this.loadLevel(this.level, { resetBattery: true, resetHearts: true, showBanner: true });
               this.setState('playing');
             });
@@ -7988,32 +8736,30 @@
           if (this.dom.btnToTitle) {
             this.dom.btnToTitle.addEventListener('click', (e) => {
               e.currentTarget.blur();
-              this.setState('title');
+              if (this.mode === 'daily') this._returnToTitle();
+              else this.setState('title');
             });
           }
 
           if (this.dom.btnRetry) {
             this.dom.btnRetry.addEventListener('click', (e) => {
               e.currentTarget.blur();
-              this._resetRunUpgrades();
-              this.loadLevel(1, { resetBattery: true, resetHearts: true, showBanner: true });
-              this.setState('playing');
+              if (this.mode === 'daily') this._startDailyRun();
+              else this._startNormalRun(true);
             });
           }
 
           if (this.dom.btnNoteClose) {
             this.dom.btnNoteClose.addEventListener('click', (e) => {
               e.currentTarget.blur();
-              this.setState(this._noteReturnState || 'playing');
+              this._closeNote();
             });
           }
 
           if (this.dom.btnGameOverTitle) {
             this.dom.btnGameOverTitle.addEventListener('click', (e) => {
               e.currentTarget.blur();
-              this._resetRunUpgrades();
-              this.loadLevel(1, { resetBattery: true, resetHearts: true, showBanner: false });
-              this.setState('title');
+              this._returnToTitle();
             });
           }
         }
@@ -8061,10 +8807,28 @@
               this._cycleDifficulty(code === 'ArrowLeft' ? -1 : 1);
               return;
             }
+            if (code === 'KeyG') {
+              this._startDailyRun();
+              return;
+            }
             if (code === 'Enter' || code === 'Space') {
-              this._resetRunUpgrades();
-              this.loadLevel(1, { resetBattery: true, resetHearts: true, showBanner: false });
-              this.setState('playing');
+              this._startNormalRun(false);
+            }
+            return;
+          }
+
+          if (this.state === 'daily') {
+            if (code === 'Enter' || code === 'Space') {
+              this._startDailyRun();
+            } else if (code === 'Escape') {
+              this._returnToTitle();
+            }
+            return;
+          }
+
+          if (this.state === 'ending') {
+            if (code === 'Enter' || code === 'Space' || code === 'Escape' || code === 'KeyE') {
+              this._advanceEnding();
             }
             return;
           }
@@ -8086,16 +8850,15 @@
 
           if (this.state === 'gameover') {
             if (code === 'Enter' || code === 'Space') {
-              this._resetRunUpgrades();
-              this.loadLevel(1, { resetBattery: true, resetHearts: true, showBanner: true });
-              this.setState('playing');
+              if (this.mode === 'daily') this._startDailyRun();
+              else this._startNormalRun(true);
             }
             return;
           }
 
           if (this.state === 'note') {
             if (code === 'KeyE' || code === 'Escape' || code === 'Enter' || code === 'Space') {
-              this.setState(this._noteReturnState || 'playing');
+              this._closeNote();
             }
             return;
           }
@@ -8115,6 +8878,8 @@
               } else if (this.nearbyHidingSpot) {
                 this._enterHiding(this.nearbyHidingSpot);
               }
+            } else if (code === 'KeyR' && this.mode === 'daily') {
+              this._startDailyRun();
             } else if (code === 'KeyR') {
               this.loadLevel(this.level, { resetBattery: true, resetHearts: true, showBanner: true });
             } else if ((code === 'KeyF' || code === 'MouseRight') && this.player.hidden) {
@@ -8272,8 +9037,10 @@
           this.level = Math.max(1, Math.floor(level));
           const targetSize = customSize !== null ? customSize : Game.getMazeSizeForLevel(this.level);
 
-          this.maze.generate(targetSize);
-          const goals = this.maze.placeLevelGoals(this.level);
+          // The daily maze is rebuilt from the date seed, so every attempt (and every player) gets the same layout
+          const rng = this.mode === 'daily' ? Game.createSeededRng(Game.getDailySeed(this.dailyKey)) : Math.random;
+          this.maze.generate(targetSize, rng);
+          const goals = this.maze.placeLevelGoals(this.level, rng);
           this.keys = goals.keys;
           this.batteries = goals.batteries;
           this.exitDoor = goals.exitDoor;
@@ -8309,16 +9076,17 @@
           this._hideSniffTimer = 0;
           this._flashlightBeforeHide = false;
 
-          const dampZones = this.maze.generateDampZones();
+          const dampZones = this.maze.generateDampZones(rng);
           this.dampPuddles = dampZones.dampPuddles;
           this.dripEmitters = dampZones.dripEmitters;
 
           // Spawn balanced level monster roster (Gezgin L1+, Av Köpeği L3+, Gölge L5+)
-          const preset = Game.getDifficultyPreset(this.difficulty);
-          const roster = Game.getMonsterRosterForLevel(this.level, this.difficulty);
+          const runDifficulty = this.mode === 'daily' ? 'normal' : this.difficulty;
+          const preset = Game.getDifficultyPreset(runDifficulty);
+          const roster = Game.getMonsterRosterForLevel(this.level, runDifficulty);
           const baseSpeedScale = this.level <= 1 ? 0.88 : Math.min(1.16, 0.92 + (this.level - 1) * 0.035);
           const speedScale = baseSpeedScale * preset.monsterSpeed;
-          const monsterSpawns = this.maze.findMonsterSpawns(roster.length, this.level);
+          const monsterSpawns = this.maze.findMonsterSpawns(roster.length, this.level, rng);
           this.monsters = monsterSpawns.map((sp, idx) => {
             const kind = roster[idx] || 'gezgin';
             let monster;
@@ -8355,7 +9123,7 @@
           this._lastFootstepWalkDist = 0;
           this.timeSinceLastKey = 0;
           this.showMap = false;
-          if (this.level === 1 && resetHearts) {
+          if ((this.level === 1 || this.mode === 'daily') && resetHearts) {
             this.elapsedPlayTime = 0;
           }
 
@@ -8397,11 +9165,14 @@
 
         _triggerLevelBanner() {
           this.levelBannerTimer = CONFIG.levelBannerDuration;
+          const isDaily = this.mode === 'daily';
           if (this.dom.levelBannerTitle) {
-            this.dom.levelBannerTitle.textContent = `BÖLÜM ${this.level}`;
+            this.dom.levelBannerTitle.textContent = isDaily ? 'GÜNLÜK LABİRENT' : `BÖLÜM ${this.level}`;
           }
           if (this.dom.levelBannerSub) {
-            this.dom.levelBannerSub.textContent = `${this.keys.length} Anahtar Bul · Çıkışa Ulaş`;
+            this.dom.levelBannerSub.textContent = isDaily
+              ? `${Game.formatDailyDate(this.dailyKey)} · ${this.keys.length} Anahtar Bul`
+              : `${this.keys.length} Anahtar Bul · Çıkışa Ulaş`;
           }
           if (this.dom.levelBanner) {
             this.dom.levelBanner.dataset.visible = 'true';
@@ -8480,14 +9251,22 @@
           } else if (nextState === 'gameover') {
             this.input.clearHeld();
             this._hideLevelBanner();
-            this._updateBestLevel(this.level);
+            if (this.mode !== 'daily') {
+              this._updateBestLevel(this.level);
+            }
             this._updateGameOverStats();
+            this.render();
+            this._needsRender = false;
+          } else if (nextState === 'daily' || nextState === 'ending') {
+            this.input.clearHeld();
+            this._hideLevelBanner();
             this.render();
             this._needsRender = false;
           } else if (nextState === 'title' || nextState === 'howto') {
             this.input.clearHeld();
             this._hideLevelBanner();
             this._syncBestLevelUI();
+            this._syncTitleExtras();
           }
         }
 
@@ -8500,7 +9279,10 @@
 
         _updatePauseStats() {
           if (this.dom.pauseLevel) {
-            this.dom.pauseLevel.textContent = String(this.level);
+            this.dom.pauseLevel.textContent = this.mode === 'daily' ? 'Günlük' : String(this.level);
+          }
+          if (this.dom.btnPauseRegen) {
+            this.dom.btnPauseRegen.textContent = this.mode === 'daily' ? 'Baştan Başla' : 'Yeni Labirent';
           }
           if (this.dom.pauseKeys) {
             this.dom.pauseKeys.textContent = `${this.getCollectedKeyCount()}/${this.keys.length}`;
@@ -8511,14 +9293,23 @@
         }
 
         _updateGameOverStats() {
+          const isDaily = this.mode === 'daily';
+          if (this.dom.gameoverLevelLabel) {
+            this.dom.gameoverLevelLabel.textContent = isDaily ? 'Mod' : 'Ulaşılan Bölüm';
+          }
           if (this.dom.gameoverLevel) {
-            this.dom.gameoverLevel.textContent = String(this.level);
+            this.dom.gameoverLevel.textContent = isDaily ? 'Günlük' : String(this.level);
           }
           if (this.dom.gameoverElapsed) {
             this.dom.gameoverElapsed.textContent = this._formatElapsed();
           }
+          if (this.dom.gameoverBestLabel) {
+            this.dom.gameoverBestLabel.textContent = isDaily ? 'Bugünün En İyisi' : 'En İyi Rekor';
+          }
           if (this.dom.gameoverBest) {
-            this.dom.gameoverBest.textContent = `Bölüm ${this.bestLevel} · ${Game.getDifficultyPreset(this.difficulty).name}`;
+            this.dom.gameoverBest.textContent = isDaily
+              ? Game.formatRunTime(this.dailyRecord ? this.dailyRecord.best : null)
+              : `Bölüm ${this.bestLevel} · ${Game.getDifficultyPreset(this.difficulty).name}`;
           }
         }
 
@@ -8547,7 +9338,9 @@
             (this.state !== 'paused' &&
               this.state !== 'gameover' &&
               this.state !== 'upgrade' &&
-              this.state !== 'note') ||
+              this.state !== 'note' &&
+              this.state !== 'daily' &&
+              this.state !== 'ending') ||
             this._needsRender
           ) {
             this.render();
@@ -8576,8 +9369,13 @@
             this.state === 'paused' ||
             this.state === 'gameover' ||
             this.state === 'upgrade' ||
-            this.state === 'note'
+            this.state === 'note' ||
+            this.state === 'daily' ||
+            this.state === 'ending'
           ) {
+            if (this.state === 'ending') {
+              this._updateEnding(dt);
+            }
             this.audio.update(dt, 0, false);
             return;
           }
@@ -9206,7 +10004,11 @@
           if (this.exitDoor && this.exitDoor.open) {
             this.exitDoor.openProgress = Math.min(1, this.exitDoor.openProgress + dt * 2.2);
             if (Math.hypot(px - this.exitDoor.x, py - this.exitDoor.y) <= CONFIG.doorTriggerRadius) {
-              this._openUpgradeScreen();
+              if (this.mode === 'daily') {
+                this._completeDaily();
+              } else {
+                this._openUpgradeScreen();
+              }
               return true;
             }
           }
@@ -9224,7 +10026,7 @@
           if (force || this._lastLevelDisplayed !== this.level) {
             this._lastLevelDisplayed = this.level;
             if (this.dom.hudLevel) {
-              this.dom.hudLevel.textContent = `Bölüm ${this.level}`;
+              this.dom.hudLevel.textContent = this.mode === 'daily' ? 'Günlük' : `Bölüm ${this.level}`;
             }
           }
           if (force || this._lastKeysLabel !== keysLabel) {

@@ -12,6 +12,8 @@ Karanlık bir labirentte geçen, yukarıdan bakışlı bir korku kaçış oyunu.
   - **Gölge** (5. bölümden itibaren): Fener üstüne vurduğunda donar, karanlıkta hızla yaklaşır.
 - **Şişeler:** Yerdeki boş şişeleri topla (en fazla 3), imlecin olduğu yere fırlat. Şişe düştüğü yerde ya da çarptığı duvarda kırılır; ses Gezgin'i ve Av Köpeği'ni oraya çeker. Gölge sese aldırmaz. Seni kovalayan canavar seni hâlâ görüyorsa yalnızca bir saniye duraklayıp sese döner (bu sırada vuramaz); gözden kaybolduysan kovalamayı bırakıp şişeye gider.
 - **Zorluk:** Ana menüde Kolay / Normal / Kabus seçilir. Can, başlangıç şişesi, canavar hızı ve görüşü, pil tüketimi buna göre değişir; Kabus'ta 2. bölümden itibaren fazladan bir Gezgin çıkar. Her zorluğun en iyi bölüm rekoru ayrı tutulur.
+- **Günlük Labirent:** Ana menüden (ya da G tuşuyla) açılır. Labirent o günün tarihinden üretilir, yani aynı gün herkes aynı labirenti oynar. Tek bölümdür (4. bölüm kuralları, Normal zorluk); çıkışa ulaşma süren kaydedilir ve günün en iyi süresi saklanır.
+- **Gizli Son:** 10 kayıp notun hepsi okununca özel bir bitiş sahnesi oynar. Sonrasında ana menüdeki "Gizli Son" düğmesinden yeniden izlenebilir.
 - **Dolaplar:** Duvarlara gömülü dolaplara saklanabilirsin. İçerideyken canavarlar seni göremez ama nefesin (dayanıklılık) tükenir. Girdiğini gören canavar kapıyı açar, Av Köpeği yakına gelirse kokunu alır.
 - **Bölüm arası güçlendirmeler**, labirente saklanmış **kayıp notlar** ve en iyi bölüm rekoru tarayıcıda saklanır.
 
@@ -26,6 +28,7 @@ Karanlık bir labirentte geçen, yukarıdan bakışlı bir korku kaçış oyunu.
 | E | Kayıp notu oku / dolaba saklan, dolaptan çık |
 | Q / Sol tık | Şişe fırlat |
 | 1 / 2 / 3, ← → | Ana menüde zorluk seç |
+| G | Ana menüde günlük labirenti başlat |
 | M | Keşfedilen alan haritası |
 | Esc / P | Duraklat |
 | R | Bölümü yeniden başlat |

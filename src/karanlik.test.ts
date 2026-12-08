@@ -1314,3 +1314,179 @@ test('Input left click throws only when it lands on the game canvas, not on HUD 
   assert.deepEqual(fired, ['MouseLeft']);
   input.destroy();
 });
+
+test('Daily maze: same date builds the identical maze, goals and spawns; another date differs', () => {
+  const { Maze, Game } = loadKaranlikClasses();
+  assert.equal(Game.getDailyKey(new Date(2026, 11, 9, 23, 59)), '2026-12-09');
+  assert.equal(Game.formatDailyDate('2026-12-09'), '9 Aralık 2026');
+
+  const build = (key: string) => {
+    const rng = Game.createSeededRng(Game.getDailySeed(key));
+    const maze = new Maze(76);
+    maze.generate(Game.getMazeSizeForLevel(Game.DAILY_LEVEL), rng);
+    const goals = maze.placeLevelGoals(Game.DAILY_LEVEL, rng);
+    const damp = maze.generateDampZones(rng);
+    const spawns = maze.findMonsterSpawns(Game.getMonsterCountForLevel(Game.DAILY_LEVEL), Game.DAILY_LEVEL, rng);
+    return JSON.stringify({
+      grid: maze.grid.map((row: Uint8Array) => Array.from(row).join('')),
+      start: maze.startCell,
+      exit: [goals.exitDoor.col, goals.exitDoor.row],
+      keys: goals.keys.map((k: any) => [k.col, k.row]),
+      batteries: goals.batteries.map((b: any) => [b.col, b.row]),
+      bottles: goals.bottles.map((b: any) => [b.col, b.row]),
+      closets: goals.hidingSpots.map((h: any) => [h.x, h.y]),
+      puddles: damp.dampPuddles.length,
+      spawns: spawns.map((sp: any) => [sp.col, sp.row]),
+    });
+  };
+
+  assert.equal(build('2026-12-09'), build('2026-12-09'), 'same day must be byte-for-byte identical');
+  assert.notEqual(build('2026-12-09'), build('2026-12-10'), 'next day must be a different maze');
+  assert.notEqual(Game.getDailySeed('2026-12-09'), Game.getDailySeed('2026-12-10'));
+});
+
+test('Daily maze records the best time of the day, counts attempts, and always plays on Normal', () => {
+  const { Game, Player, Lighting } = loadKaranlikClasses();
+  assert.equal(Game.formatRunTime(83.47), '01:23.4');
+  assert.equal(Game.formatRunTime(null), '—');
+
+  const states: string[] = [];
+  const today = Game.getDailyKey();
+  const harness: any = {
+    mode: 'daily',
+    dailyKey: today,
+    dailyRecord: { date: today, best: null, attempts: 2, completions: 0 },
+    elapsedPlayTime: 95.2,
+    dom: {},
+    setState: (s: string) => states.push(s),
+  };
+  for (const name of ['_completeDaily', '_ensureDailyRecordForToday', '_saveDailyRecord']) {
+    harness[name] = Game.prototype[name].bind(harness);
+  }
+
+  assert.equal(harness._completeDaily(), true, 'first finish is a new best');
+  assert.equal(harness.dailyRecord.best, 95.2);
+  assert.deepEqual(states, ['daily']);
+
+  harness.elapsedPlayTime = 120;
+  assert.equal(harness._completeDaily(), false, 'a slower run keeps the old best');
+  assert.equal(harness.dailyRecord.best, 95.2);
+
+  harness.elapsedPlayTime = 61.9;
+  assert.equal(harness._completeDaily(), true);
+  assert.equal(harness.dailyRecord.best, 61.9);
+  assert.equal(harness.dailyRecord.completions, 3);
+
+  // A record left over from another day is discarded
+  harness.dailyRecord = { date: '2000-01-01', best: 10, attempts: 9, completions: 9 };
+  harness._ensureDailyRecordForToday();
+  assert.equal(JSON.stringify(harness.dailyRecord), JSON.stringify({ date: today, best: null, attempts: 0, completions: 0 }));
+
+  // Daily runs ignore the menu difficulty: Kabus selected, Normal rules applied
+  const run: any = { mode: 'daily', difficulty: 'kabus', player: new Player(0, 0, 0), lighting: new Lighting() };
+  Game.prototype._resetRunUpgrades.call(run);
+  assert.equal(run.player.maxHearts, Game.DIFFICULTY_PRESETS.normal.hearts);
+  assert.equal(run.lighting.batteryDrainScale, 1);
+});
+
+function makeNoteHarness(Game: any, collected: number[]) {
+  const events: string[] = [];
+  const harness: any = {
+    collectedNoteIds: collected.slice(),
+    _noteReturnState: 'playing',
+    _pendingEnding: false,
+    dom: {},
+    audio: { playPaperRustle() {} },
+    _saveCollectedNoteIds() {},
+    setState: (s: string) => events.push(`state:${s}`),
+    _openEnding: (ret: string) => events.push(`ending:${ret}`),
+  };
+  for (const name of ['_collectAndOpenNote', '_closeNote', 'isSecretEndingUnlocked']) {
+    harness[name] = Game.prototype[name].bind(harness);
+  }
+  return { harness, events };
+}
+
+test('Reading the last missing lost note unlocks and plays the secret ending once', () => {
+  const { Game } = loadKaranlikClasses();
+  const total = Game.LOST_NOTES_CATALOG.length;
+  assert.equal(total, 10);
+  const ending = Game.SECRET_ENDING;
+  assert.ok(ending.title && ending.lines.length >= 4 && ending.finalLine);
+
+  // Nine notes read: the tenth completes the set and the ending follows the note
+  const { harness, events } = makeNoteHarness(Game, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.equal(harness.isSecretEndingUnlocked(), false);
+  harness._collectAndOpenNote(10, 'playing');
+  assert.equal(harness.isSecretEndingUnlocked(), true);
+  assert.deepEqual(events, ['state:note']);
+  harness._closeNote();
+  assert.deepEqual(events, ['state:note', 'ending:playing']);
+
+  // Re-reading a note later (from the pause list) never replays it
+  harness._noteReturnState = 'paused';
+  harness._collectAndOpenNote(3, 'paused');
+  harness._closeNote();
+  assert.deepEqual(events.slice(2), ['state:note', 'state:paused']);
+
+  // Collecting a non-final note just closes normally
+  const partial = makeNoteHarness(Game, [1, 2]);
+  partial.harness._collectAndOpenNote(5, 'playing');
+  partial.harness._closeNote();
+  assert.deepEqual(partial.events, ['state:note', 'state:playing']);
+});
+
+test('Secret ending timeline: one line at a time, blackout, eyes, then the whisper and the close button', () => {
+  const { Game } = loadKaranlikClasses();
+  const ending = Game.SECRET_ENDING;
+  const tl = Game.buildEndingTimeline(ending);
+
+  assert.equal(tl.slots.length, ending.lines.length);
+  for (let i = 1; i < tl.slots.length; i++) {
+    assert.ok(tl.slots[i].start >= tl.slots[i - 1].end, 'lines never overlap on screen');
+  }
+  assert.ok(tl.slots[0].start >= tl.titleEnd, 'title clears before the first line');
+  assert.ok(tl.blackoutAt > tl.slots[tl.slots.length - 1].end);
+  assert.equal(tl.eyesAt.length, ending.eyes.length);
+  assert.ok(tl.eyesAt[0] > tl.blackoutAt && tl.finalAt > tl.eyesAt[tl.eyesAt.length - 1]);
+  assert.ok(tl.actionsAt > tl.finalAt);
+  assert.ok(tl.actionsAt < 50, `the whole scene stays under 50 s (${tl.actionsAt.toFixed(1)} s)`);
+  assert.equal(ending.eyes[ending.eyes.length - 1].color, 'player', "the last eyes are the player's own");
+  assert.equal(ending.lines[ending.lines.length - 1].light, 1, 'daylight peaks right before the blackout');
+
+  assert.equal(Game.fadeWindow(0.5, 1, 1, 2, 1), 0);
+  assert.equal(Game.fadeWindow(1.5, 1, 1, 2, 1), 0.5);
+  assert.equal(Game.fadeWindow(3, 1, 1, 2, 1), 1);
+  assert.equal(Game.fadeWindow(5.5, 1, 1, 2, 1), 0);
+
+  // Playback: cues fire once in order; a key press skips to the end, the next one closes
+  const sounds: string[] = [];
+  const states: string[] = [];
+  const harness: any = {
+    dom: {},
+    audio: {
+      playDoorOpen: () => sounds.push('door'),
+      playMonsterGrowl: () => sounds.push('growl'),
+      playWhisper: () => sounds.push('whisper'),
+      playHeartbeat: () => sounds.push('beat'),
+    },
+    setState: (st: string) => states.push(st),
+    _syncTitleExtras() {},
+  };
+  for (const name of ['_openEnding', '_updateEnding', '_fireEndingCue', '_renderEndingFrame', '_advanceEnding', '_closeEnding']) {
+    harness[name] = Game.prototype[name].bind(harness);
+  }
+  harness._openEnding('playing');
+  assert.deepEqual(states, ['ending']);
+  for (let t = 0; t < tl.blackoutAt - 0.5; t += 0.1) harness._updateEnding(0.1);
+  assert.deepEqual(sounds, ['door', 'growl']);
+  assert.ok(harness._endingLight > 0.5, 'daylight has risen');
+  harness._updateEnding(1);
+  assert.equal(harness._endingLight, 0, 'hard cut to black');
+
+  harness._advanceEnding();
+  assert.equal(harness._endingTime, tl.actionsAt, 'first press skips to the final moment');
+  assert.equal(sounds.filter((x) => x === 'whisper').length, 1);
+  harness._advanceEnding();
+  assert.deepEqual(states, ['ending', 'playing'], 'second press returns to where the ending started');
+});
