@@ -1,0 +1,825 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import vm from 'node:vm';
+
+/**
+ * Extracts and evaluates the exact inline <script> from /index.html inside a
+ * lightweight Node VM sandbox so unit tests directly verify the live game code
+ * with zero logic duplication.
+ */
+function loadKaranlikClasses() {
+  const htmlPath = path.resolve(process.cwd(), 'index.html');
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const match = html.match(/<script>([\s\S]*?)<\/script>/);
+  assert.ok(match, 'index.html must contain an inline <script> block');
+
+  const listeners = new Map<string, Set<Function>>();
+  const addListener = (target: string, type: string, fn: Function) => {
+    const key = `${target}:${type}`;
+    if (!listeners.has(key)) listeners.set(key, new Set());
+    listeners.get(key)!.add(fn);
+  };
+  const removeListener = (target: string, type: string, fn: Function) => {
+    listeners.get(`${target}:${type}`)?.delete(fn);
+  };
+  const dispatch = (target: string, type: string, event: Record<string, unknown> = {}) => {
+    for (const fn of listeners.get(`${target}:${type}`) ?? []) {
+      fn(event);
+    }
+  };
+
+  const sandbox: Record<string, unknown> = {
+    Math,
+    Uint8Array,
+    Int16Array,
+    Set,
+    Array,
+    URLSearchParams,
+    performance: { now: () => 0 },
+    window: {
+      __KARANLIK_TEST_MODE__: true,
+      innerWidth: 1440,
+      innerHeight: 900,
+      devicePixelRatio: 1,
+      location: { search: '' },
+      addEventListener: (type: string, fn: Function) => addListener('window', type, fn),
+      removeEventListener: (type: string, fn: Function) => removeListener('window', type, fn),
+    },
+    document: {
+      hidden: false,
+      body: { dataset: {} },
+      activeElement: null,
+      getElementById: () => null,
+      addEventListener: (type: string, fn: Function) => addListener('document', type, fn),
+      removeEventListener: (type: string, fn: Function) => removeListener('document', type, fn),
+    },
+    HTMLElement: class {},
+  };
+
+  const context = vm.createContext(sandbox);
+  const exportsSnippet = `
+    ${match[1]}
+    globalThis.__EXPORTS__ = { CONFIG, Input, Maze, Player, Lighting, Gezgin, AvKopegi, Golge, Game };
+  `;
+  vm.runInContext(exportsSnippet, context);
+
+  const exported = sandbox.__EXPORTS__ as {
+    CONFIG: any;
+    Input: any;
+    Maze: any;
+    Player: any;
+    Lighting: any;
+    Gezgin: any;
+    AvKopegi: any;
+    Golge: any;
+    Game: any;
+  };
+
+  return {
+    CONFIG: exported.CONFIG,
+    Input: exported.Input,
+    Maze: exported.Maze,
+    Player: exported.Player,
+    Lighting: exported.Lighting,
+    Gezgin: exported.Gezgin,
+    AvKopegi: exported.AvKopegi,
+    Golge: exported.Golge,
+    Game: exported.Game,
+    dispatch,
+  };
+}
+
+/** Deterministic PRNG (Mulberry32) so maze tests are 100% reproducible */
+function createSeededRng(seed: number) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+test('CONFIG exposes required tunable constants with sane defaults', () => {
+  const { CONFIG } = loadKaranlikClasses();
+  assert.equal(CONFIG.baseMazeSize, 11);
+  assert.equal(CONFIG.maxMazeSize, 31);
+  assert.equal(CONFIG.maxKeys, 5);
+  assert.equal(CONFIG.keyHintDelay, 60);
+  assert.ok(CONFIG.cellSize > 0);
+  assert.ok(CONFIG.playerSpeed > 0);
+  assert.ok(CONFIG.sprintMultiplier > 1);
+  assert.ok(CONFIG.playerRadius < CONFIG.cellSize * 0.5);
+  assert.ok(CONFIG.maxDeltaTime <= 0.05);
+  // Step 2 lighting constants
+  assert.ok(CONFIG.beamAngle >= 45 && CONFIG.beamAngle <= 90);
+  assert.ok(CONFIG.beamRange > CONFIG.ambientRadius);
+  assert.ok(CONFIG.ambientRadius > CONFIG.playerRadius);
+  assert.ok(CONFIG.lightColor && CONFIG.lightColor.r > 200 && CONFIG.lightColor.g > 180);
+});
+
+test('Maze.generate creates a valid, fully connected 15x15 maze with solid borders and loops', () => {
+  const { Maze } = loadKaranlikClasses();
+  const maze = new Maze(64).generate(15, createSeededRng(42));
+
+  assert.equal(maze.size, 15);
+  assert.equal(maze.grid.length, 15);
+
+  // Outer perimeter must be 100% solid walls
+  for (let i = 0; i < maze.size; i++) {
+    assert.equal(maze.isWall(i, 0), true, `top border (${i},0) must be wall`);
+    assert.equal(maze.isWall(i, maze.size - 1), true, `bottom border must be wall`);
+    assert.equal(maze.isWall(0, i), true, `left border must be wall`);
+    assert.equal(maze.isWall(maze.size - 1, i), true, `right border must be wall`);
+  }
+
+  // Start cell must be open and initialFacingAngle must point to an open corridor
+  assert.equal(maze.isWall(maze.startCell.col, maze.startCell.row), false);
+  const lookCol = maze.startCell.col + Math.round(Math.cos(maze.initialFacingAngle));
+  const lookRow = maze.startCell.row + Math.round(Math.sin(maze.initialFacingAngle));
+  assert.equal(maze.isWall(lookCol, lookRow), false, 'initial facing direction must point into open corridor');
+
+  // BFS reachability check: every floor cell must be reachable from startCell
+  const visited = new Set<string>();
+  const queue = [maze.startCell];
+  visited.add(`${maze.startCell.col},${maze.startCell.row}`);
+  let totalEdges = 0;
+
+  while (queue.length > 0) {
+    const { col, row } = queue.shift()!;
+    const neighbors = [
+      { col: col + 1, row },
+      { col: col - 1, row },
+      { col, row: row + 1 },
+      { col, row: row - 1 },
+    ];
+    for (const n of neighbors) {
+      if (!maze.isWall(n.col, n.row)) {
+        totalEdges++;
+        const key = `${n.col},${n.row}`;
+        if (!visited.has(key)) {
+          visited.add(key);
+          queue.push(n);
+        }
+      }
+    }
+  }
+
+  let totalFloorCells = 0;
+  for (let r = 0; r < maze.size; r++) {
+    for (let c = 0; c < maze.size; c++) {
+      if (!maze.isWall(c, r)) totalFloorCells++;
+    }
+  }
+
+  assert.equal(visited.size, totalFloorCells, 'all floor cells must be connected');
+
+  // Undirected edge count > (V - 1) proves loops exist!
+  const undirectedEdges = totalEdges / 2;
+  assert.ok(
+    undirectedEdges > totalFloorCells - 1,
+    `expected loops (edges ${undirectedEdges} > tree ${totalFloorCells - 1})`
+  );
+});
+
+test('Maze.generate scales cleanly with size parameter and normalizes even sizes to odd', () => {
+  const { Maze } = loadKaranlikClasses();
+  const mEven = new Maze(64).generate(14, createSeededRng(7));
+  assert.equal(mEven.size, 15);
+
+  const mLarge = new Maze(64).generate(25, createSeededRng(9));
+  assert.equal(mLarge.size, 25);
+  assert.equal(mLarge.grid.length, 25);
+});
+
+test('Player movement normalizes diagonals, applies sprint multiplier, and decelerates via friction', () => {
+  const { CONFIG, Input, Maze, Player, dispatch } = loadKaranlikClasses();
+  const fakeCanvas = {
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1440, height: 900 }),
+  };
+  const input = new Input(fakeCanvas);
+
+  // Open 5x5 test room (interior 3x3 open) so walls don't interfere
+  const maze = new Maze(64);
+  maze.size = 5;
+  maze.grid = [
+    new Uint8Array([1, 1, 1, 1, 1]),
+    new Uint8Array([1, 0, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 0, 1]),
+    new Uint8Array([1, 1, 1, 1, 1]),
+  ];
+
+  const player = new Player(160, 160, 0);
+  const camera = { x: 160, y: 160 };
+
+  // Diagonal input (W + D) must normalize speed to CONFIG.playerSpeed
+  dispatch('window', 'keydown', { code: 'KeyW', preventDefault() {} });
+  dispatch('window', 'keydown', { code: 'KeyD', preventDefault() {} });
+  for (let i = 0; i < 30; i++) {
+    player.update(1 / 60, input, maze, camera, 1440, 900);
+    // Keep centered so walls don't interfere
+    player.x = 160;
+    player.y = 160;
+  }
+  const diagWalkSpeed = Math.hypot(player.vx, player.vy);
+  assert.ok(
+    Math.abs(diagWalkSpeed - CONFIG.playerSpeed) < 1,
+    `diagonal walk speed (${diagWalkSpeed}) should match playerSpeed (${CONFIG.playerSpeed})`
+  );
+
+  // Holding Shift increases top speed by sprintMultiplier
+  dispatch('window', 'keydown', { code: 'ShiftLeft', preventDefault() {} });
+  for (let i = 0; i < 30; i++) {
+    player.update(1 / 60, input, maze, camera, 1440, 900);
+    player.x = 160;
+    player.y = 160;
+  }
+  const sprintSpeed = Math.hypot(player.vx, player.vy);
+  const expectedSprint = CONFIG.playerSpeed * CONFIG.sprintMultiplier;
+  assert.ok(
+    Math.abs(sprintSpeed - expectedSprint) < 1,
+    `sprint speed (${sprintSpeed}) should match ${expectedSprint}`
+  );
+  assert.equal(player.isSprinting, true);
+
+  // Window blur clears held keys and friction brings velocity to zero
+  dispatch('window', 'blur');
+  const clearedMove = input.getMoveVector();
+  assert.equal(clearedMove.x, 0);
+  assert.equal(clearedMove.y, 0);
+  for (let i = 0; i < 60; i++) {
+    player.update(1 / 60, input, maze, camera, 1440, 900);
+  }
+  assert.equal(player.vx, 0);
+  assert.equal(player.vy, 0);
+});
+
+test('Player slides smoothly across multi-tile flat wall seams and rolls around convex corners', () => {
+  const { CONFIG, Input, Maze, Player, dispatch } = loadKaranlikClasses();
+  const fakeCanvas = {
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1440, height: 900 }),
+  };
+  const input = new Input(fakeCanvas);
+
+  // Case A: Sliding horizontally across the seam between wall (1,1) and wall (2,1)
+  const flatMaze = new Maze(64);
+  flatMaze.size = 5;
+  flatMaze.grid = [
+    new Uint8Array([1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1]),
+    new Uint8Array([1, 0, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 0, 1]),
+    new Uint8Array([1, 1, 1, 1, 1]),
+  ];
+
+  const player = new Player(96, 128 + CONFIG.playerRadius + 1, 0);
+  const camera = { x: player.x, y: player.y };
+  dispatch('window', 'keydown', { code: 'KeyW', preventDefault() {} });
+  dispatch('window', 'keydown', { code: 'KeyD', preventDefault() {} });
+
+  for (let i = 0; i < 30; i++) {
+    player.update(1 / 60, input, flatMaze, camera, 1440, 900);
+  }
+
+  // Must slide cleanly across the x=128 tile seam without snagging or penetrating y<128+r
+  assert.ok(player.x > 140, `player should slide cleanly across wall seam (x=${player.x})`);
+  assert.ok(
+    player.y >= 128 + CONFIG.playerRadius - 0.05,
+    `player must stay outside top wall (y=${player.y})`
+  );
+
+  // Case B: Approaching an exposed convex corner (128, 128) of wall (2,1) diagonally
+  const cornerMaze = new Maze(64);
+  cornerMaze.size = 5;
+  cornerMaze.grid = [
+    new Uint8Array([1, 1, 1, 1, 1]),
+    new Uint8Array([1, 0, 1, 0, 1]),
+    new Uint8Array([1, 0, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 0, 1]),
+    new Uint8Array([1, 1, 1, 1, 1]),
+  ];
+
+  player.reset(128 - 4, 128 + CONFIG.playerRadius + 2, 0);
+  for (let i = 0; i < 20; i++) {
+    player.update(1 / 60, input, cornerMaze, camera, 1440, 900);
+  }
+  // Must smoothly roll past the corner without getting stuck or entering wall (2,1)
+  assert.ok(player.x > 140, `player should roll smoothly past convex corner (x=${player.x})`);
+  const closestX = Math.max(128, Math.min(player.x, 192));
+  const closestY = Math.max(64, Math.min(player.y, 128));
+  const distToCornerWall = Math.hypot(player.x - closestX, player.y - closestY);
+  assert.ok(
+    distToCornerWall >= CONFIG.playerRadius - 0.05,
+    `player must not penetrate wall tile (dist=${distToCornerWall}, r=${CONFIG.playerRadius})`
+  );
+});
+
+test('Player aims accurately toward mouse cursor world position', () => {
+  const { Input, Maze, Player, dispatch } = loadKaranlikClasses();
+  const fakeCanvas = {
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 800 }),
+  };
+  const input = new Input(fakeCanvas);
+  const maze = new Maze(64).generate(15, createSeededRng(1));
+  const spawn = maze.cellToWorldCenter(1, 1);
+  const player = new Player(spawn.x, spawn.y, 0);
+  const camera = { x: spawn.x, y: spawn.y };
+
+  // Move mouse strictly below screen center (500, 600) => angle should be +PI/2
+  dispatch('window', 'mousemove', { clientX: 500, clientY: 600 });
+  player.update(1 / 60, input, maze, camera, 1000, 800);
+  assert.ok(Math.abs(player.angle - Math.PI * 0.5) < 1e-4, `expected +PI/2, got ${player.angle}`);
+
+  // Move mouse strictly left of screen center (200, 400) => angle should be PI
+  dispatch('window', 'mousemove', { clientX: 200, clientY: 400 });
+  player.update(1 / 60, input, maze, camera, 1000, 800);
+  assert.ok(Math.abs(Math.abs(player.angle) - Math.PI) < 1e-4, `expected PI, got ${player.angle}`);
+});
+
+test('Input fires onKeyAction synchronously once per fresh keypress and ignores repeats', () => {
+  const { Input, dispatch } = loadKaranlikClasses();
+  const fakeCanvas = {
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 800 }),
+  };
+  const fired: string[] = [];
+  const input = new Input(fakeCanvas, (code: string) => fired.push(code));
+
+  dispatch('window', 'keydown', { code: 'Escape', repeat: false, preventDefault() {} });
+  dispatch('window', 'keydown', { code: 'Escape', repeat: true, preventDefault() {} });
+  assert.deepEqual(fired, ['Escape']);
+
+  dispatch('window', 'keyup', { code: 'Escape' });
+  dispatch('window', 'keydown', { code: 'KeyR', repeat: false, preventDefault() {} });
+  assert.deepEqual(fired, ['Escape', 'KeyR']);
+  input.destroy();
+});
+
+test('Lighting smoothly lags rotation toward cursor angle and wraps shortest arc across +/-PI', () => {
+  const { Lighting } = loadKaranlikClasses();
+  const lighting = new Lighting();
+
+  // Rotate from 0 toward PI/2 in one 16ms frame: should move partway (slight lag), not snap
+  lighting.snapAngle(0);
+  lighting.update(1 / 60, Math.PI * 0.5);
+  assert.ok(lighting.beamAngle > 0.05 && lighting.beamAngle < Math.PI * 0.45, `expected lagged turn, got ${lighting.beamAngle}`);
+
+  // Shortest-arc wrap across -PI/+PI boundary: from +3.0 rad toward -3.0 rad should cross +PI/-PI
+  lighting.snapAngle(3.0);
+  lighting.update(1 / 60, -3.0);
+  assert.ok(lighting.beamAngle > 3.0 || lighting.beamAngle < -3.0, `expected shortest arc wrap across +/-PI, got ${lighting.beamAngle}`);
+});
+
+test('Lighting visibility polygon blocks rays strictly at walls, casts sharp corner shadows, and caps rays', () => {
+  const { CONFIG, Maze, Lighting } = loadKaranlikClasses();
+  const lighting = new Lighting();
+
+  // Custom 7x7 test chamber with a single interior pillar wall at (3, 3)
+  const cs = 64;
+  const maze = new Maze(cs);
+  maze.size = 7;
+  maze.grid = [
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 0, 0, 0, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 0, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 1, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 0, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 0, 0, 0, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+  ];
+
+  // Player sits directly to the left of pillar (3,3) = [192..256] x [192..256]
+  const ox = 160;
+  const oy = 224;
+  const polygon = lighting.computeVisibilityPolygon(maze, ox, oy, 0);
+
+  assert.ok(polygon.length >= 12, 'visibility polygon should have vertices');
+  assert.ok(polygon.length <= CONFIG.maxRays, `ray count (${polygon.length}) must respect CONFIG.maxRays (${CONFIG.maxRays})`);
+
+  // Angles must be strictly sorted ascending in [-PI, PI)
+  for (let i = 1; i < polygon.length; i++) {
+    assert.ok(polygon[i].angle > polygon[i - 1].angle, 'visibility polygon vertices must be sorted by angle');
+  }
+
+  // Light must NOT pass through pillar (3,3): any ray aimed within pillar vertical span must stop at x <= 192.05
+  const pillarRays = polygon.filter((v: any) => Math.abs(v.angle) < 0.6);
+  assert.ok(pillarRays.length > 0, 'expected rays hitting the pillar');
+  for (const v of pillarRays) {
+    assert.ok(v.x <= 192.05, `ray leaked through wall pillar at (${v.x}, ${v.y}) angle=${v.angle}`);
+  }
+
+  // Sharp corner shadow check: rays just past top corner (192, 192) must extend well past x=256 into open room behind pillar
+  const pastCornerRays = polygon.filter((v: any) => v.angle < -0.78 && v.angle > -0.95 && v.x > 256);
+  assert.ok(pastCornerRays.length > 0, 'rays grazing past the wall corner should extend into the corridor behind it');
+});
+
+test('Lighting.extractLocalSegments only includes nearby walls and merges collinear faces', () => {
+  const { Maze, Lighting } = loadKaranlikClasses();
+  const lighting = new Lighting();
+  const maze = new Maze(64).generate(21, createSeededRng(101));
+
+  // Extract segments with a small range around (1,1) vs full maze
+  const localSegs = lighting.extractLocalSegments(maze, 96, 96, 120);
+  const farSegs = localSegs.filter((s: any) => s.isWall && (s.x1 > 400 || s.y1 > 400));
+  assert.equal(farSegs.length, 0, 'distant wall segments outside local range should be culled');
+
+  // Top outer wall border segments exposed to open cells should carry inward normal (0, -1) or (0, +1)
+  const wallSegs = localSegs.filter((s: any) => s.isWall);
+  assert.ok(wallSegs.length > 0, 'should extract local exposed wall segments');
+  for (const seg of wallSegs) {
+    assert.equal(Math.abs(seg.inX) + Math.abs(seg.inY), 1, 'each wall segment must have a unit cardinal inward normal');
+  }
+});
+
+test('Lighting battery drains only when on, shrinks/dims when low, and disables beam at 0%', () => {
+  const { CONFIG, Lighting } = loadKaranlikClasses();
+  const lighting = new Lighting();
+
+  assert.equal(lighting.battery, CONFIG.batteryMax);
+  assert.equal(lighting.flashlightOn, true);
+
+  // Drains while active and flashlight is on
+  lighting.update(1.0, 0, 0, 0, true);
+  assert.ok(
+    Math.abs(lighting.battery - (CONFIG.batteryMax - CONFIG.batteryDrainRate)) < 0.01,
+    `expected battery drain of ${CONFIG.batteryDrainRate}, got ${lighting.battery}`
+  );
+
+  // Toggle off: beam inactive and zero battery drain
+  const afterToggle = lighting.toggleFlashlight();
+  assert.equal(afterToggle, false);
+  const batBeforeOff = lighting.battery;
+  lighting.update(2.0, 0, 0, 0, true);
+  assert.equal(lighting.battery, batBeforeOff, 'battery must not drain when flashlight is off');
+  assert.equal(lighting.getBeamState().active, false, 'beam must be inactive when toggled off');
+
+  // Turn back on at low battery: rangeScale and brightness must drop below full
+  lighting.toggleFlashlight();
+  lighting.battery = CONFIG.batteryLowThreshold * 0.25;
+  lighting.update(0.05, 0, 0, 0, false);
+  const lowBeam = lighting.getBeamState();
+  assert.equal(lowBeam.active, true);
+  assert.ok(lowBeam.rangeScale < 0.85, `expected shrunk beam at low battery, got ${lowBeam.rangeScale}`);
+  assert.ok(lowBeam.brightness < 0.85, `expected dimmer beam at low battery, got ${lowBeam.brightness}`);
+
+  // At 0% battery, beam shuts off completely leaving only ambient circle
+  lighting.battery = 0;
+  assert.equal(lighting.getBeamState().active, false, 'beam must disable at 0% battery');
+});
+
+test('Input right mouse button triggers MouseRight toggle action', () => {
+  const { Input, dispatch } = loadKaranlikClasses();
+  const fakeCanvas = {
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 800 }),
+  };
+  const fired: string[] = [];
+  const input = new Input(fakeCanvas, (code: string) => fired.push(code));
+
+  dispatch('window', 'mousedown', { button: 2, preventDefault() {} });
+  dispatch('window', 'mousedown', { button: 0, preventDefault() {} });
+  assert.deepEqual(fired, ['MouseRight']);
+  input.destroy();
+});
+
+test('Player sprint drains stamina, locks sprint on exhaustion, and regenerates when walking/idle', () => {
+  const { CONFIG, Input, Maze, Player, dispatch } = loadKaranlikClasses();
+  const fakeCanvas = {
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 1440, height: 900 }),
+  };
+  const input = new Input(fakeCanvas);
+
+  const maze = new Maze(76);
+  maze.size = 5;
+  maze.grid = [
+    new Uint8Array([1, 1, 1, 1, 1]),
+    new Uint8Array([1, 0, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 0, 1]),
+    new Uint8Array([1, 1, 1, 1, 1]),
+  ];
+
+  const player = new Player(190, 190, 0);
+  const camera = { x: 190, y: 190 };
+
+  // Sprint until exhausted
+  dispatch('window', 'keydown', { code: 'KeyD', preventDefault() {} });
+  dispatch('window', 'keydown', { code: 'ShiftLeft', preventDefault() {} });
+  for (let i = 0; i < 300; i++) {
+    player.update(1 / 60, input, maze, camera, 1440, 900);
+    player.x = 190;
+    player.y = 190;
+    if (player.staminaExhausted) break;
+  }
+  assert.equal(player.staminaExhausted, true, 'sprinting continuously should exhaust stamina');
+  assert.equal(player.isSprinting, false, 'sprinting must stop when exhausted');
+
+  // Release Shift and stand still: stamina regenerates and clears exhaustion once threshold reached
+  dispatch('window', 'keyup', { code: 'ShiftLeft' });
+  dispatch('window', 'keyup', { code: 'KeyD' });
+  for (let i = 0; i < 120; i++) {
+    player.update(1 / 60, input, maze, camera, 1440, 900);
+  }
+  assert.equal(player.staminaExhausted, false, 'stamina exhaustion should clear after recovery');
+  assert.ok(player.stamina >= CONFIG.staminaRecoveryThreshold);
+  input.destroy();
+});
+
+test('Level scaling grows maze up to 31x31 and caps keys at 5', () => {
+  const { Game } = loadKaranlikClasses();
+  assert.equal(Game.getMazeSizeForLevel(1), 11);
+  assert.equal(Game.getMazeSizeForLevel(2), 13);
+  assert.equal(Game.getMazeSizeForLevel(11), 31);
+  assert.equal(Game.getMazeSizeForLevel(20), 31);
+
+  assert.equal(Game.getKeyCountForLevel(1), 1);
+  assert.equal(Game.getKeyCountForLevel(3), 3);
+  assert.equal(Game.getKeyCountForLevel(5), 5);
+  assert.equal(Game.getKeyCountForLevel(9), 5);
+});
+
+test('Maze.placeLevelGoals places reachable exit far from start plus non-overlapping keys and batteries', () => {
+  const { Maze } = loadKaranlikClasses();
+  const rng = createSeededRng(2026);
+  const maze = new Maze(76).generate(15, rng);
+  const goals = maze.placeLevelGoals(3, rng);
+
+  assert.equal(goals.keys.length, 3, 'level 3 should place 3 keys');
+  assert.ok(goals.batteries.length >= 2, 'should scatter battery pickups');
+  assert.equal(goals.exitDoor.open, false, 'exit door must start locked');
+
+  const dists = maze.computeDistancesFrom(maze.startCell.col, maze.startCell.row);
+  const exitDist = dists[goals.exitDoor.row * maze.size + goals.exitDoor.col];
+  assert.ok(exitDist >= 6, `exit door must be far from start (bfsDist=${exitDist})`);
+
+  // All goals must be on open, non-overlapping floor cells distinct from start
+  const coords = new Set<string>([`${maze.startCell.col},${maze.startCell.row}`]);
+  const allGoals = [goals.exitDoor, ...goals.keys, ...goals.batteries];
+  for (const item of allGoals) {
+    assert.equal(maze.isWall(item.col, item.row), false, 'goal must sit on walkable floor');
+    const key = `${item.col},${item.row}`;
+    assert.equal(coords.has(key), false, `duplicate goal cell at ${key}`);
+    coords.add(key);
+  }
+});
+
+test('Lighting.isPointLit respects flashlight cone, wall occlusion, and ambient circle', () => {
+  const { Maze, Lighting } = loadKaranlikClasses();
+  const lighting = new Lighting();
+  const cs = 76;
+  const maze = new Maze(cs);
+  maze.size = 7;
+  maze.grid = [
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 0, 0, 0, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 0, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 1, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 0, 0, 0, 1]),
+    new Uint8Array([1, 0, 0, 0, 0, 0, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+  ];
+
+  const ox = 1.5 * cs;
+  const oy = 3.5 * cs;
+  lighting.snapAngle(0); // Facing right (+X)
+  lighting.computeVisibilityPolygon(maze, ox, oy, 0);
+
+  // Unoccluded point right in front of player inside beam -> lit
+  assert.equal(lighting.isPointLit(2.5 * cs, 3.5 * cs, maze, ox, oy), true);
+  // Point directly behind the pillar wall at (3,3) -> occluded, NOT lit
+  assert.equal(lighting.isPointLit(4.5 * cs, 3.5 * cs, maze, ox, oy), false);
+  // Point far behind player outside ambient circle -> NOT lit
+  assert.equal(lighting.isPointLit(1.5 * cs, 1.5 * cs, maze, ox, oy), false);
+  // Turning flashlight off hides beam items outside ambient circle
+  lighting.toggleFlashlight();
+  assert.equal(lighting.isPointLit(2.8 * cs, 3.5 * cs, maze, ox, oy), false);
+});
+
+test('Lighting.updateExplored remembers lit corridor and wall tiles and addBattery clamps to max', () => {
+  const { CONFIG, Maze, Lighting } = loadKaranlikClasses();
+  const lighting = new Lighting();
+  const maze = new Maze(76).generate(11, createSeededRng(77));
+  const spawn = maze.cellToWorldCenter(maze.startCell.col, maze.startCell.row);
+
+  lighting.snapAngle(maze.initialFacingAngle);
+  const poly = lighting.computeVisibilityPolygon(maze, spawn.x, spawn.y, maze.initialFacingAngle);
+  lighting.updateExplored(maze, spawn.x, spawn.y, poly);
+
+  assert.equal(maze.isExplored(maze.startCell.col, maze.startCell.row), true, 'spawn cell must be explored');
+
+  let exploredCount = 0;
+  for (let r = 0; r < maze.size; r++) {
+    for (let c = 0; c < maze.size; c++) {
+      if (maze.isExplored(c, r)) exploredCount++;
+    }
+  }
+  assert.ok(exploredCount >= 4, `beam should mark multiple lit cells as explored (got ${exploredCount})`);
+
+  // Battery pickup restoration clamps cleanly at batteryMax
+  lighting.battery = 80;
+  const restored = lighting.addBattery(CONFIG.batteryPickupAmount);
+  assert.equal(lighting.battery, CONFIG.batteryMax);
+  assert.equal(restored, 20);
+});
+
+test('Player health starts at 3 hearts, grants brief invincibility on hit, and reaches 0 cleanly', () => {
+  const { CONFIG, Input, Maze, Player } = loadKaranlikClasses();
+  const fakeCanvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 800 }) };
+  const input = new Input(fakeCanvas);
+  const maze = new Maze(76).generate(11, createSeededRng(12));
+  const spawn = maze.cellToWorldCenter(maze.startCell.col, maze.startCell.row);
+  const player = new Player(spawn.x, spawn.y, 0);
+
+  assert.equal(player.hearts, 3);
+  assert.equal(player.takeDamage(spawn.x - 10, spawn.y), true);
+  assert.equal(player.hearts, 2);
+  assert.ok(player.invincibilityTimer > 0);
+  assert.ok(player.vx > 0, 'knockback should push player away from attacker');
+
+  // Immediate follow-up hit during invincibility must be ignored
+  assert.equal(player.takeDamage(spawn.x - 10, spawn.y), false);
+  assert.equal(player.hearts, 2);
+
+  // Advance past invincibility duration
+  const camera = { x: player.x, y: player.y };
+  for (let i = 0; i < Math.ceil((CONFIG.invincibilityDuration + 0.1) * 60); i++) {
+    player.update(1 / 60, input, maze, camera, 1000, 800);
+  }
+  assert.equal(player.invincibilityTimer, 0);
+  assert.equal(player.takeDamage(player.x - 10, player.y), true);
+  assert.equal(player.hearts, 1);
+
+  player.invincibilityTimer = 0;
+  assert.equal(player.takeDamage(player.x - 10, player.y), true);
+  assert.equal(player.hearts, 0);
+  input.destroy();
+});
+
+test('Gezgin notices player farther with flashlight on, chases, searches last known spot, and returns to wander', () => {
+  const { CONFIG, Maze, Player, Lighting, Gezgin } = loadKaranlikClasses();
+  const cs = 76;
+  const maze = new Maze(cs);
+  maze.size = 9;
+  // Straight open hallway along row 4 from col 1..7, with a side alcove at (6, 2..3) behind wall (5, 3)
+  maze.grid = [
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 0, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 0, 1, 1]),
+    new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+  ];
+
+  const lighting = new Lighting();
+  const player = new Player(1.5 * cs, 4.5 * cs, 0);
+  // Place Gezgin ~260px down the corridor (beyond light-off range 150, within light-on range 360)
+  const gezgin = new Gezgin(4.9 * cs, 4.5 * cs, 1);
+
+  // Flashlight OFF: should NOT spot player at ~260px
+  lighting.flashlightOn = false;
+  assert.equal(gezgin.canSeePlayer(player, maze, lighting), false);
+
+  // Flashlight ON: SHOULD spot player and enter chase state
+  lighting.flashlightOn = true;
+  assert.equal(gezgin.canSeePlayer(player, maze, lighting), true);
+  gezgin.update(0.05, player, maze, lighting);
+  assert.equal(gezgin.state, 'chase');
+
+  // Move player out of sight into alcove behind wall corner (6,2) & turn off flashlight
+  lighting.flashlightOn = false;
+  player.x = 6.5 * cs;
+  player.y = 2.5 * cs;
+  assert.equal(maze.hasLineOfSight(gezgin.x, gezgin.y, player.x, player.y), false);
+
+  // Tick past loseSightGrace -> transitions to 'search'
+  for (let i = 0; i < 40; i++) {
+    gezgin.update(0.05, player, maze, lighting);
+  }
+  assert.equal(gezgin.state, 'search', `expected Gezgin to search last known spot, got ${gezgin.state}`);
+
+  // Keep updating until it reaches last known spot and finishes searching -> returns to 'wander'
+  for (let i = 0; i < 240; i++) {
+    gezgin.update(0.05, player, maze, lighting);
+    if (gezgin.state === 'wander') break;
+  }
+  assert.equal(gezgin.state, 'wander', 'Gezgin should return to wander after searching last known spot');
+  assert.ok(CONFIG.gezginDetectLightOn > CONFIG.gezginDetectLightOff);
+});
+
+test('Monster count keeps Level 1 easy (1 monster far from start) and scales up in later levels', () => {
+  const { CONFIG, Maze, Game } = loadKaranlikClasses();
+  assert.equal(Game.getMonsterCountForLevel(1), 1);
+  assert.ok(Game.getMonsterCountForLevel(2) > 1);
+  assert.ok(Game.getMonsterCountForLevel(5) > Game.getMonsterCountForLevel(2));
+  assert.equal(Game.getMonsterCountForLevel(20), CONFIG.maxMonsters);
+
+  const rng = createSeededRng(333);
+  const maze = new Maze(76).generate(11, rng);
+  const spawns = maze.findMonsterSpawns(1, 1, rng);
+  assert.equal(spawns.length, 1);
+  const dists = maze.computeDistancesFrom(maze.startCell.col, maze.startCell.row);
+  const spawnDist = dists[spawns[0].row * maze.size + spawns[0].col];
+  assert.ok(spawnDist >= 5, `Level 1 Gezgin must spawn safely far from start (bfsDist=${spawnDist})`);
+});
+
+test('AvKopegi investigates nearby noise, ignores distant noise, and chases on sight', () => {
+  const { CONFIG, Maze, Player, Lighting, AvKopegi } = loadKaranlikClasses();
+  const cs = 76;
+  const maze = new Maze(cs);
+  maze.size = 9;
+  // Open hallway on row 4 (col 1..7) plus hidden side room at (2, 2) connected via (2, 3)
+  maze.grid = [
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 0, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 0, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 0, 0, 0, 0, 0, 0, 0, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1, 1, 1]),
+  ];
+
+  const lighting = new Lighting();
+  lighting.flashlightOn = false;
+  const player = new Player(2.5 * cs, 2.5 * cs, 0); // Hidden out of sight in side alcove
+  const hound = new AvKopegi(6.5 * cs, 4.5 * cs, 1);
+
+  // Noise out of radius must be ignored
+  assert.equal(hound.onNoise(player.x, player.y, 120, maze), false);
+  assert.equal(hound.state, 'wander');
+
+  // Noise within sprint/pickup hearing radius triggers 'investigate' and moves hound toward origin
+  const startDist = Math.hypot(hound.x - player.x, hound.y - player.y);
+  assert.equal(hound.onNoise(player.x, player.y, CONFIG.noiseSprintRadius, maze), true);
+  assert.equal(hound.state, 'investigate');
+  for (let i = 0; i < 25; i++) {
+    hound.update(0.05, player, maze, lighting);
+  }
+  const afterDist = Math.hypot(hound.x - player.x, hound.y - player.y);
+  assert.ok(afterDist < startDist - 40, `Av Köpeği should run toward noise source (${startDist} -> ${afterDist})`);
+
+  // Stepping into direct line-of-sight with flashlight on switches Av Köpeği into 'chase'
+  lighting.flashlightOn = true;
+  player.x = hound.x - cs * 1.8;
+  player.y = 4.5 * cs;
+  hound.update(0.05, player, maze, lighting);
+  assert.equal(hound.state, 'chase');
+});
+
+test('Golge freezes completely when flashlight shines on it and stalks fast in the dark', () => {
+  const { Maze, Player, Lighting, Golge } = loadKaranlikClasses();
+  const cs = 76;
+  const maze = new Maze(cs);
+  maze.size = 7;
+  maze.grid = [
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 0, 0, 0, 0, 0, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+    new Uint8Array([1, 1, 1, 1, 1, 1, 1]),
+  ];
+
+  const lighting = new Lighting();
+  const player = new Player(1.5 * cs, 3.5 * cs, 0);
+  const golge = new Golge(4.5 * cs, 3.5 * cs, 1);
+
+  // Aim flashlight directly at Gölge (angle 0 -> +X)
+  lighting.flashlightOn = true;
+  lighting.snapAngle(0);
+  const frozenX = golge.x;
+  const frozenY = golge.y;
+  for (let i = 0; i < 20; i++) {
+    golge.update(0.05, player, maze, lighting);
+  }
+  assert.equal(golge.frozen, true, 'Gölge must freeze when illuminated by flashlight beam');
+  assert.equal(golge.state, 'frozen');
+  assert.equal(golge.x, frozenX, 'Frozen Gölge must not move horizontally');
+  assert.equal(golge.y, frozenY, 'Frozen Gölge must not move vertically');
+
+  // Aim flashlight away (angle PI -> -X): Gölge unfreezes and rushes toward player
+  lighting.snapAngle(Math.PI);
+  for (let i = 0; i < 15; i++) {
+    golge.update(0.05, player, maze, lighting);
+  }
+  assert.equal(golge.frozen, false, 'Gölge must unfreeze when out of flashlight beam');
+  assert.equal(golge.state, 'stalk');
+  assert.ok(golge.x < frozenX - 80, `Gölge should rush rapidly toward player in the dark (${frozenX} -> ${golge.x})`);
+});
+
+test('Monster roster introduces AvKopegi at L3, Golge at L5, and stays fairly capped', () => {
+  const { CONFIG, Game } = loadKaranlikClasses();
+  assert.deepEqual([...Game.getMonsterRosterForLevel(1)], ['gezgin']);
+  assert.deepEqual([...Game.getMonsterRosterForLevel(2)], ['gezgin', 'gezgin']);
+  assert.ok(Game.getMonsterRosterForLevel(3).includes('avkopegi'), 'Level 3 must introduce Av Köpeği');
+  assert.equal(Game.getMonsterRosterForLevel(3).includes('golge'), false, 'Gölge should not appear before Level 5');
+  assert.ok(Game.getMonsterRosterForLevel(5).includes('golge'), 'Level 5 must introduce Gölge');
+  assert.ok(Game.getMonsterRosterForLevel(5).includes('avkopegi'), 'Level 5 should include Av Köpeği');
+  assert.equal(Game.getMonsterRosterForLevel(12).length, CONFIG.maxMonsters);
+});
