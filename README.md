@@ -1,20 +1,39 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# KARANLIK
 
-# Run and deploy your AI Studio app
+Karanlık bir labirentte geçen, yukarıdan bakışlı bir korku kaçış oyunu. Elinde yalnızca bir fener var; anahtarları topla, kilitli kapıyı aç ve seni avlayan şeylere yakalanmadan bir sonraki bölüme geç.
 
-This contains everything you need to run your app locally.
+## Oynanış
 
-View your app in AI Studio: https://ai.studio/apps/0ac61815-0636-4bf7-a121-e95ab64d223d
+- **Labirent:** Her bölüm yeniden üretilir, 11x11'den 31x31'e kadar büyür.
+- **Hedef:** Anahtarları (en fazla 5) bul, çıkış kapısını aç. Bataryaları toplayarak feneri canlı tut.
+- **Canavarlar:**
+  - **Gezgin:** Işıkta görünen uzun karaltı. Feneri açık tutarsan seni daha uzaktan fark eder.
+  - **Av Köpeği** (3. bölümden itibaren): Sese gider. Koşma, eşya toplama ve fener tıklaması onu çeker.
+  - **Gölge** (5. bölümden itibaren): Fener üstüne vurduğunda donar, karanlıkta hızla yaklaşır.
+- **Bölüm arası güçlendirmeler**, labirente saklanmış **kayıp notlar** ve en iyi bölüm rekoru tarayıcıda saklanır.
 
-## Run Locally
+## Kontroller
 
-**Prerequisites:**  Node.js
+| Tuş | İşlev |
+| --- | --- |
+| WASD / Ok tuşları | Hareket |
+| Shift | Koşma (dayanıklılık harcar) |
+| Fare | Nişan / fener yönü |
+| F / Sağ tık | Feneri aç/kapat |
+| E | Kayıp notu oku |
+| M | Keşfedilen alan haritası |
+| Esc / P | Duraklat |
+| R | Bölümü yeniden başlat |
 
+## Geliştirme
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+Oyunun tamamı tek bir dosyada: [`index.html`](index.html) içindeki satır içi `<script>`. Harici görsel ya da ses dosyası yok; sesler Web Audio API ile kodda üretiliyor.
+
+```bash
+npm install
+npm run dev      # http://localhost:3000
+npm test         # birim testleri (Node 22.6+)
+npm run build    # dist/ klasörüne üretim çıktısı
+```
+
+Testler (`src/karanlik.test.ts`) `index.html` içindeki script'i bir Node VM içinde çalıştırarak doğrudan canlı oyun kodunu test eder.

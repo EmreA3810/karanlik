@@ -2,5 +2,5 @@
   "name": "KARANLIK",
   "description": "Karanlık labirent korku kaçış oyunu.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }
