@@ -944,7 +944,7 @@ function makeHidingHarness(Game: any, Player: any, monsters: any[], spot: any) {
       return false;
     },
   };
-  for (const name of ['_enterHiding', '_exitHiding', '_updateHiding']) {
+  for (const name of ['_enterHiding', '_exitHiding', '_updateHiding', '_updateHidingFor', '_hideState', '_anyoneHidden']) {
     harness[name] = Game.prototype[name].bind(harness);
   }
   return { harness, events };
@@ -1133,6 +1133,9 @@ test('A monster startled by a bottle cannot hit the player', () => {
     lighting: { battery: 100 },
     audio: { playMonsterGrowl() {}, update() {} },
     _applyMonsterHit: () => (hits++, false),
+    getPlayers: () => [player],
+    _pickMonsterTarget: () => player,
+    isCoop: () => false,
     _triggerGlitch() {},
     _wasMonsterVeryClose: true,
     _proximityGlitchCooldown: 1,
@@ -1489,4 +1492,169 @@ test('Secret ending timeline: one line at a time, blackout, eyes, then the whisp
   assert.equal(sounds.filter((x) => x === 'whisper').length, 1);
   harness._advanceEnding();
   assert.deepEqual(states, ['ending', 'playing'], 'second press returns to where the ending started');
+});
+
+test('Co-op input: P1 moves with WASD + left Shift, P2 with arrows + right Shift and faces where it walks', () => {
+  const { Input, Player, Maze, dispatch } = loadKaranlikClasses();
+  const canvas = { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }) };
+  const input = new Input(canvas);
+  dispatch('window', 'keydown', { code: 'KeyD', preventDefault() {} });
+  dispatch('window', 'keydown', { code: 'ArrowUp', preventDefault() {} });
+  dispatch('window', 'keydown', { code: 'ShiftRight', preventDefault() {} });
+  assert.deepEqual(JSON.parse(JSON.stringify(input.getMoveVector('wasd'))), { x: 1, y: 0 });
+  assert.deepEqual(JSON.parse(JSON.stringify(input.getMoveVector('arrows'))), { x: 0, y: -1 });
+  assert.equal(input.isSprinting('wasd'), false);
+  assert.equal(input.isSprinting('arrows'), true);
+  const all = input.getMoveVector('all');
+  assert.ok(all.x > 0 && all.y < 0, 'single player still reads both key sets');
+
+  const maze = makeHallwayMaze(Maze);
+  const p2 = new Player(3.5 * 76, 4.5 * 76, 0);
+  p2.controls = 'arrows';
+  p2.aimMode = 'move';
+  input.hasMouseMoved = true;
+  dispatch('window', 'keyup', { code: 'ArrowUp' });
+  dispatch('window', 'keydown', { code: 'ArrowLeft', preventDefault() {} });
+  for (let i = 0; i < 30; i++) p2.update(1 / 60, input, maze, { x: 0, y: 0 }, 800, 600);
+  assert.ok(p2.x < 3.5 * 76 - 20, 'P2 walks left with the arrow key');
+  assert.ok(Math.abs(Math.abs(p2.angle) - Math.PI) < 0.2, `P2 faces left (${p2.angle})`);
+  input.destroy();
+});
+
+function makeCoopHarness(Game: any, Player: any, Maze: any) {
+  const cs = 76;
+  const maze = makeHallwayMaze(Maze, cs);
+  const p1 = new Player(1.5 * cs, 4.5 * cs, 0);
+  const p2 = new Player(2.5 * cs, 4.5 * cs, 0);
+  p2.hasFlashlight = false;
+  const held = new Set<string>();
+  const states: string[] = [];
+  const harness: any = {
+    mode: 'coop',
+    state: 'playing',
+    player: p1,
+    player2: p2,
+    maze,
+    monsters: [],
+    lighting: { getBeamState: () => ({ active: true, brightness: 1 }), isPointLit: () => false },
+    input: { isHeld: (c: string) => held.has(c) },
+    audio: { playBatteryPickup() {}, playPlayerHit() {} },
+    exitDoor: { x: 6.5 * cs, y: 4.5 * cs, open: true },
+    setState: (st: string) => states.push(st),
+    _syncHUD() {},
+    _spawnPickupBurst() {},
+    _triggerGlitch() {},
+  };
+  for (const name of [
+    'getPlayers', 'isCoop', '_partnerOf', '_applyCoopTether', '_updateRevive', '_isInteractHeld',
+    '_canReviveFrom', '_applyMonsterHit', '_pickMonsterTarget', '_isExitReached', '_isWaitingForPartnerAtDoor',
+  ]) {
+    harness[name] = Game.prototype[name].bind(harness);
+  }
+  return { harness, held, states, p1, p2, cs };
+}
+
+test('Co-op: players are tethered to one screen, and a downed player is anchored', () => {
+  const { CONFIG, Game, Player, Maze } = loadKaranlikClasses();
+  const { harness, p1, p2, cs } = makeCoopHarness(Game, Player, Maze);
+  // The test hallway is open from x=91 to x=593, so keep both inside it
+  p1.x = 1.2 * cs;
+  p2.x = p1.x + CONFIG.coopTetherDist + 30;
+  harness._applyCoopTether();
+  assert.ok(Math.abs(Math.hypot(p2.x - p1.x, p2.y - p1.y) - CONFIG.coopTetherDist) < 1);
+  assert.ok(p1.x > 1.2 * cs, 'both give way');
+
+  p1.x = 1.2 * cs;
+  p1.downed = true;
+  p2.x = p1.x + CONFIG.coopTetherDist + 30;
+  harness._applyCoopTether();
+  assert.equal(p1.x, 1.2 * cs, 'downed player does not get dragged');
+  assert.ok(Math.abs(p2.x - p1.x - CONFIG.coopTetherDist) < 1);
+});
+
+test('Co-op: running out of hearts downs a player, the partner revives them, both down ends the run', () => {
+  const { CONFIG, Game, Player, Maze } = loadKaranlikClasses();
+  const { harness, held, states, p1, p2 } = makeCoopHarness(Game, Player, Maze);
+  const monster: any = { x: p2.x + 10, y: p2.y, attackCooldown: 0 };
+
+  p2.hearts = 1;
+  assert.equal(harness._applyMonsterHit(monster, p2), false, 'one player down is not game over');
+  assert.equal(p2.downed, true);
+  assert.deepEqual(states, []);
+
+  // P1 walks over and holds E
+  p1.x = p2.x - 20;
+  held.add('KeyE');
+  harness._updateRevive(CONFIG.coopReviveTime * 0.5);
+  assert.equal(p2.downed, true, 'reviving takes time');
+  held.delete('KeyE');
+  harness._updateRevive(0.2);
+  assert.ok(p2.reviveProgress < CONFIG.coopReviveTime * 0.5, 'letting go loses progress');
+  held.add('KeyE');
+  harness._updateRevive(CONFIG.coopReviveTime);
+  assert.equal(p2.downed, false);
+  assert.equal(p2.hearts, CONFIG.coopReviveHearts);
+  held.delete('KeyE');
+
+  // P2 revives P1 with Enter
+  p1.invincibilityTimer = 0;
+  p1.hearts = 1;
+  harness._applyMonsterHit(monster, p1);
+  assert.equal(p1.downed, true);
+  assert.equal(harness._canReviveFrom(p2), true);
+  held.add('Enter');
+  harness._updateRevive(CONFIG.coopReviveTime + 0.01);
+  assert.equal(p1.downed, false);
+  held.delete('Enter');
+
+  // Both down: game over
+  p1.invincibilityTimer = 0;
+  p2.invincibilityTimer = 0;
+  p1.hearts = 1;
+  p2.hearts = 1;
+  harness._applyMonsterHit(monster, p1);
+  assert.equal(harness._applyMonsterHit(monster, p2), true);
+  assert.deepEqual(states, ['gameover']);
+});
+
+test('Co-op: monsters hunt the nearest player they can see; Rehber without the light is harder to spot', () => {
+  const { CONFIG, Game, Player, Maze, Gezgin, Lighting } = loadKaranlikClasses();
+  const { harness, p1, p2, cs } = makeCoopHarness(Game, Player, Maze);
+  const lighting = new Lighting();
+  harness.lighting = lighting;
+
+  // Same distance: lit Fener is spotted from where unlit Rehber is not
+  const g = new Gezgin(0, 4.5 * cs, 1);
+  p1.x = 1.5 * cs;
+  g.x = p1.x + CONFIG.gezginDetectLightOff + 80;
+  assert.equal(g.canSeePlayer(p1, harness.maze, lighting), true);
+  p2.x = p1.x;
+  assert.equal(g.canSeePlayer(p2, harness.maze, lighting), false, 'no flashlight: only the short range applies');
+
+  // Target selection: the visible one; never a downed one
+  p2.x = g.x - 60;
+  assert.equal(harness._pickMonsterTarget(g), p2, 'nearest visible player');
+  p2.downed = true;
+  assert.equal(harness._pickMonsterTarget(g), p1, 'a downed player is left alone');
+  harness.mode = 'normal';
+  assert.equal(harness._pickMonsterTarget(g), p1, 'single player always targets P1');
+});
+
+test('Co-op: the exit needs every standing player gathered at the door', () => {
+  const { CONFIG, Game, Player, Maze } = loadKaranlikClasses();
+  const { harness, p1, p2 } = makeCoopHarness(Game, Player, Maze);
+  const door = harness.exitDoor;
+  p1.x = door.x;
+  p1.y = door.y;
+  p2.x = door.x - CONFIG.coopDoorGatherRadius - 50;
+  p2.y = door.y;
+  assert.equal(harness._isExitReached(), false);
+  assert.equal(harness._isWaitingForPartnerAtDoor(), true);
+  p2.x = door.x - CONFIG.coopDoorGatherRadius + 10;
+  assert.equal(harness._isExitReached(), true);
+  p2.x = door.x - 400;
+  p2.downed = true;
+  assert.equal(harness._isExitReached(), true, 'a downed partner is carried through');
+  door.open = false;
+  assert.equal(harness._isExitReached(), false);
 });

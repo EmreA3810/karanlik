@@ -661,6 +661,90 @@
         text-align: right;
       }
 
+      /* Co-op: P1 role tag, P2 (Rehber) panel on the bottom right */
+      .hud-p1-role,
+      #hud-p2 {
+        display: none;
+      }
+
+      body[data-coop='true'] .hud-p1-role {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--accent-amber-bright);
+        margin-bottom: -4px;
+      }
+
+      body[data-coop='true'] .hud-bottles-row {
+        display: none;
+      }
+
+      body[data-coop='true'] #hud-p2 {
+        display: flex;
+      }
+
+      #hud-p2 {
+        position: fixed;
+        right: 24px;
+        bottom: 46px;
+        width: 214px;
+        flex-direction: column;
+        gap: 10px;
+        padding: 12px 14px 13px;
+        background: rgba(8, 10, 13, 0.78);
+        border: 1px solid rgba(154, 109, 85, 0.32);
+        border-radius: 3px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.62);
+      }
+
+      .hud-p2-role {
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: #d6aa8c;
+      }
+
+      .hud-p2-hearts {
+        display: flex;
+        gap: 6px;
+      }
+
+      .hud-p2-heart {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #d6454b;
+        box-shadow: 0 0 6px rgba(214, 69, 75, 0.45);
+      }
+
+      .hud-p2-heart[data-filled='false'] {
+        background: transparent;
+        border: 1.5px solid rgba(214, 69, 75, 0.45);
+        box-shadow: none;
+      }
+
+      .hud-p2-state {
+        font-size: 11px;
+        color: var(--text-muted);
+      }
+
+      .hud-p2-state[data-alert='true'] {
+        color: #f08a8d;
+      }
+
+      body[data-coop='true'] .hud-bottom-hint {
+        left: 24px;
+        right: 24px;
+        bottom: 12px;
+        text-align: center;
+        font-size: 11px;
+      }
+
+      body[data-coop='true'] .hud-bottom-left {
+        bottom: 34px;
+      }
+
       /* Top-center objective telemetry (Bölüm X · Anahtar Y/Z) */
       .hud-top-center {
         position: fixed;
@@ -1551,6 +1635,7 @@
       </div>
 
       <div class="hud-bottom-left" aria-label="Oyuncu durumu">
+        <span id="hud-p1-role" class="hud-p1-role">P1 · Fener</span>
         <div class="hud-hearts-row" aria-label="Can">
           <span class="hud-hearts-label">Can</span>
           <div id="hud-hearts" class="hud-hearts-list" role="status" aria-label="3 can kaldı">
@@ -1566,7 +1651,7 @@
           </div>
         </div>
 
-        <div class="hud-hearts-row" aria-label="Şişe">
+        <div class="hud-hearts-row hud-bottles-row" aria-label="Şişe">
           <span class="hud-hearts-label">Şişe · Q</span>
           <div id="hud-bottles" class="hud-bottles-list" role="status" aria-label="1 şişe">
             <svg class="hud-bottle" data-filled="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1620,6 +1705,40 @@
 
       <div class="hud-bottom-hint">
         WASD Hareket · Fare Nişan · F / Sağ Tık Fener · Shift Koş · E Saklan · Q / Sol Tık Şişe · M Harita · Esc Duraklat
+      </div>
+
+      <div id="hud-p2" aria-label="Oyuncu 2 durumu">
+        <span class="hud-p2-role">P2 · Rehber</span>
+        <div class="hud-hearts-row">
+          <span class="hud-hearts-label">Can</span>
+          <div id="hud-p2-hearts" class="hud-p2-hearts" role="status" aria-label="3 can kaldı"></div>
+        </div>
+        <div class="hud-hearts-row">
+          <span class="hud-hearts-label">Şişe · Sağ Ctrl</span>
+          <div id="hud-p2-bottles" class="hud-bottles-list" role="status" aria-label="0 şişe">
+            <svg class="hud-bottle" data-filled="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 2h4v4l2 3v12a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3V2z" />
+              <path d="M8 13h8" />
+            </svg>
+            <svg class="hud-bottle" data-filled="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 2h4v4l2 3v12a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3V2z" />
+              <path d="M8 13h8" />
+            </svg>
+            <svg class="hud-bottle" data-filled="false" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M10 2h4v4l2 3v12a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3V2z" />
+              <path d="M8 13h8" />
+            </svg>
+          </div>
+        </div>
+        <div class="hud-meter">
+          <div class="hud-meter-header">
+            <span class="hud-meter-label-wrap"><span>Dayanıklılık</span></span>
+            <span id="hud-p2-state" class="hud-p2-state">Yürüyor</span>
+          </div>
+          <div class="hud-bar-track" aria-hidden="true">
+            <div id="hud-p2-stamina-fill" class="hud-bar-fill"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1692,6 +1811,9 @@
           <button id="btn-start" class="btn btn-primary" type="button" data-start="true">
             Başla
           </button>
+          <button id="btn-coop" class="btn" type="button">
+            İki Kişilik
+          </button>
           <button id="btn-daily" class="btn" type="button">
             Günlük Labirent
           </button>
@@ -1722,6 +1844,8 @@
         <span class="hint-sep" aria-hidden="true">·</span>
         G Günlük
         <span class="hint-sep" aria-hidden="true">·</span>
+        C İki Kişilik
+        <span class="hint-sep" aria-hidden="true">·</span>
         Esc / P Duraklat
       </p>
     </div>
@@ -1743,6 +1867,15 @@
             <li><strong>Günlük Labirent:</strong> Her gün herkes için aynı labirent. Normal zorlukta, tek bölüm; en hızlı çıkış süren o gün için kaydedilir.</li>
             <li><strong>Kayıp Notlar:</strong> 10 notun hepsini bulursan gizli bir son açılır; sonra ana menüden yeniden izleyebilirsin.</li>
             <li><strong>Zorluk:</strong> Ana menüde <strong>Kolay / Normal / Kabus</strong> seç (1, 2, 3 tuşları ya da ok tuşları). Her zorluğun en iyi bölüm rekoru ayrı tutulur.</li>
+          </ul>
+        </div>
+
+        <div class="howto-section">
+          <span class="howto-heading">İki Kişilik (aynı bilgisayar)</span>
+          <ul class="howto-list">
+            <li><strong>P1 · Fener:</strong> WASD, fare, F fener, Sol Shift koş, E etkileşim. Işık onda; canavarlar feneri uzaktan fark eder.</li>
+            <li><strong>P2 · Rehber:</strong> Ok tuşları, Sağ Shift koş, Enter etkileşim, Sağ Ctrl (ya da Numpad 0) baktığı yöne şişe, M harita. Sönük bir lambası var, daha zor fark edilir; yanındaki pusula en yakın anahtarı gösterir.</li>
+            <li><strong>Yere düşme:</strong> Canı biten oyuncu yere düşer. Arkadaşı yanına gidip etkileşim tuşunu basılı tutarak kaldırır. İkiniz de düşerseniz oyun biter. Çıkış kapısından ikiniz birlikte geçersiniz.</li>
           </ul>
         </div>
 
@@ -1958,6 +2091,16 @@
         bottleClinkRadius: 190,      // Hearing distance of picking a bottle up off the floor
         bottleMaxPickups: 3,         // Cap on bottles lying around per level
         bottleStaggerDuration: 1.0,  // A chaser that still sees you freezes this long, looking at the shatter (s)
+
+        // Local two-player co-op (shared screen: P1 Fener carries the light, P2 Rehber the map & bottles)
+        coopTetherDist: 470,         // Farthest the two players can drift apart on the shared camera (px)
+        coopReviveRange: 48,         // How close a partner must stand to revive a downed player (px)
+        coopReviveTime: 2.4,         // Seconds of holding interact to get a downed partner back up
+        coopReviveHearts: 1,         // Hearts a revived player gets back
+        coopDoorGatherRadius: 96,    // Every standing player must be this close to the open exit door (px)
+        coopP2GlowScale: 1.15,       // Size of Rehber's dim lantern glow relative to the ambient circle
+        coopP2ThrowDist: 320,        // Rehber throws bottles this far along the facing direction (px)
+        coopP2Color: '#9a6d55',      // Rehber's cloak color
 
         // Explored area memory & toggleable map (M)
         exploredOutlineAlpha: 0.095, // Faint remembered wall outlines in unlit explored corridors
@@ -2254,15 +2397,20 @@
           return this.keysJustPressed.has(code);
         }
 
-        /** Returns normalized 2D movement intent from WASD and Arrow keys */
-        getMoveVector() {
+        /**
+         * Returns normalized 2D movement intent. scheme: 'all' (WASD + arrows, single player),
+         * 'wasd' (co-op player 1) or 'arrows' (co-op player 2).
+         */
+        getMoveVector(scheme = 'all') {
           let x = 0;
           let y = 0;
+          const wasd = scheme !== 'arrows';
+          const arrows = scheme !== 'wasd';
 
-          if (this.isHeld('KeyW') || this.isHeld('ArrowUp')) y -= 1;
-          if (this.isHeld('KeyS') || this.isHeld('ArrowDown')) y += 1;
-          if (this.isHeld('KeyA') || this.isHeld('ArrowLeft')) x -= 1;
-          if (this.isHeld('KeyD') || this.isHeld('ArrowRight')) x += 1;
+          if ((wasd && this.isHeld('KeyW')) || (arrows && this.isHeld('ArrowUp'))) y -= 1;
+          if ((wasd && this.isHeld('KeyS')) || (arrows && this.isHeld('ArrowDown'))) y += 1;
+          if ((wasd && this.isHeld('KeyA')) || (arrows && this.isHeld('ArrowLeft'))) x -= 1;
+          if ((wasd && this.isHeld('KeyD')) || (arrows && this.isHeld('ArrowRight'))) x += 1;
 
           if (x !== 0 && y !== 0) {
             const invLen = 1 / Math.hypot(x, y);
@@ -2273,7 +2421,9 @@
           return { x, y };
         }
 
-        isSprinting() {
+        isSprinting(scheme = 'all') {
+          if (scheme === 'wasd') return this.isHeld('ShiftLeft');
+          if (scheme === 'arrows') return this.isHeld('ShiftRight');
           return this.isHeld('ShiftLeft') || this.isHeld('ShiftRight');
         }
 
@@ -3375,6 +3525,18 @@
           this.hidingSpot = null;
           this._cachedColorHex = null;
           this._cachedPalette = null;
+
+          // Co-op setup (single player keeps the defaults)
+          this.controls = 'all'; // 'all' | 'wasd' | 'arrows'
+          this.aimMode = 'mouse'; // 'mouse' (aim at cursor) | 'move' (face where you walk)
+          this.color = null; // null = PLAYER_COLOR
+          this.hasFlashlight = true; // Monsters spot a lit flashlight from much farther away
+          this.downed = false; // Co-op: out of hearts, waiting for the partner to revive
+          this.reviveProgress = 0;
+          // Closet state for player 2 (player 1 keeps these on the Game)
+          this._hideCooldown = 0;
+          this._hideSniffTimer = 0;
+          this.nearbyHidingSpot = null;
         }
 
         static _normalizeAngle(a) {
@@ -3406,7 +3568,7 @@
 
         /** Derives hood, cloak, shadow, sleeve & highlight tones from the single PLAYER_COLOR value */
         _getCharacterPalette() {
-          const hex = typeof PLAYER_COLOR === 'string' ? PLAYER_COLOR : '#5d7b6f';
+          const hex = this.color || (typeof PLAYER_COLOR === 'string' ? PLAYER_COLOR : '#5d7b6f');
           if (this._cachedColorHex === hex && this._cachedPalette) {
             return this._cachedPalette;
           }
@@ -3453,8 +3615,15 @@
           this.knockbackTimer = 0;
           this.hidden = false;
           this.hidingSpot = null;
+          this.downed = false;
+          this.reviveProgress = 0;
+          this._hideCooldown = 0;
+          this._hideSniffTimer = 0;
+          this.nearbyHidingSpot = null;
           if (resetHearts) {
             this.hearts = this.maxHearts;
+          } else if (this.hearts <= 0) {
+            this.hearts = 1; // A player who went down is back on their feet in the next level
           }
         }
 
@@ -3514,6 +3683,16 @@
             this.knockbackTimer = Math.max(0, this.knockbackTimer - dt);
           }
 
+          // Co-op: lying on the floor until the partner revives you
+          if (this.downed) {
+            this.isSprinting = false;
+            this.vx = 0;
+            this.vy = 0;
+            this.moveBlend *= Math.exp(-10 * dt);
+            this.sprintBlend *= Math.exp(-9 * dt);
+            return;
+          }
+
           // Inside a closet: stay perfectly still and hold breath (stamina drains, no regen)
           if (this.hidden) {
             this.isSprinting = false;
@@ -3525,16 +3704,16 @@
             }
             this.moveBlend *= Math.exp(-10 * dt);
             this.sprintBlend *= Math.exp(-9 * dt);
-            if (input.hasMouseMoved) {
+            if (this.aimMode === 'mouse' && input.hasMouseMoved) {
               const mouseWorld = input.getMouseWorld(camera, viewWidth, viewHeight);
               this.aimAt(mouseWorld.x, mouseWorld.y);
             }
             return;
           }
 
-          const move = input.getMoveVector();
+          const move = input.getMoveVector(this.controls);
           const hasInput = move.x !== 0 || move.y !== 0;
-          const wantsSprint = hasInput && input.isSprinting();
+          const wantsSprint = hasInput && input.isSprinting(this.controls);
 
           // Stamina drain when sprinting, regeneration when walking or standing still
           const canSprint = !this.staminaExhausted && this.stamina > 0;
@@ -3604,9 +3783,13 @@
           this.walkDistance += stepDist;
 
           // Rotate flashlight aim direction toward mouse cursor once the mouse has moved
-          if (input.hasMouseMoved) {
+          if (this.aimMode === 'mouse' && input.hasMouseMoved) {
             const mouseWorld = input.getMouseWorld(camera, viewWidth, viewHeight);
             this.aimAt(mouseWorld.x, mouseWorld.y);
+          } else if (this.aimMode === 'move' && hasInput) {
+            // Keyboard-only player: face the direction you walk
+            const diff = Player._normalizeAngle(Math.atan2(move.y, move.x) - this.angle);
+            this.angle = Player._normalizeAngle(this.angle + diff * (1 - Math.exp(-14 * dt)));
           }
 
           // Smooth body orientation toward movement direction + walking/sprinting gait state
@@ -4893,7 +5076,18 @@
          * tiny dim ambient circle), composites it over the scene, and overlays drifting
          * dust motes strictly inside the active beam + subtle film grain.
          */
-        render(targetCtx, maze, originX, originY, camera, viewWidth, viewHeight, beamOriginX = originX, beamOriginY = originY) {
+        render(
+          targetCtx,
+          maze,
+          originX,
+          originY,
+          camera,
+          viewWidth,
+          viewHeight,
+          beamOriginX = originX,
+          beamOriginY = originY,
+          companions = []
+        ) {
           if (!this.ctx || !this.canvas) return;
 
           const beam = this.getBeamState();
@@ -4939,6 +5133,28 @@
           }
 
           lctx.restore();
+
+          // 2c. Co-op partner's dim lantern glow, clipped by its own walls (beam caches are kept intact)
+          if (companions.length > 0 && this._ambientSprite) {
+            const savedSegments = this._lastSegments;
+            const savedPolygon = this.lastVisibilityPolygon;
+            for (let i = 0; i < companions.length; i++) {
+              const c = companions[i];
+              const cPoly = this.computeVisibilityPolygon(maze, c.x, c.y, this.beamAngle);
+              const cQuads = this._buildLitWallQuads(cPoly, maze);
+              lctx.save();
+              lctx.setTransform(1, 0, 0, 1, 0, 0);
+              lctx.translate(camOffsetX, camOffsetY);
+              this._traceVisibilityRegion(lctx, cPoly, cQuads);
+              lctx.clip();
+              lctx.globalCompositeOperation = 'lighter';
+              const size = this._ambientSprite.width * (c.scale || 1);
+              lctx.drawImage(this._ambientSprite, c.x - size * 0.5, c.y - size * 0.5, size, size);
+              lctx.restore();
+            }
+            this._lastSegments = savedSegments;
+            this.lastVisibilityPolygon = savedPolygon;
+          }
 
           // 3. Multiply the offscreen lightmap over the rendered maze + player scene
           targetCtx.save();
@@ -5093,11 +5309,12 @@
           const dist = Math.hypot(dx, dy);
 
           const beamState = lighting ? lighting.getBeamState() : { active: false, brightness: 0 };
-          let detectRange = beamState.active ? CONFIG.gezginDetectLightOn : CONFIG.gezginDetectLightOff;
+          const carriesLight = beamState.active && player.hasFlashlight !== false;
+          let detectRange = carriesLight ? CONFIG.gezginDetectLightOn : CONFIG.gezginDetectLightOff;
 
           // Shining the flashlight beam directly onto Gezgin immediately draws its gaze
           if (
-            beamState.active &&
+            carriesLight &&
             dist <= CONFIG.gezginBeamAlertRange &&
             lighting &&
             lighting.isPointLit(this.x, this.y, maze, player.x, player.y)
@@ -5537,8 +5754,9 @@
           const dist = Math.hypot(dx, dy);
 
           const beamState = lighting ? lighting.getBeamState() : { active: false };
+          const carriesLight = beamState.active && player.hasFlashlight !== false;
           const detectRange =
-            (beamState.active ? CONFIG.avKopegiDetectLightOn : CONFIG.avKopegiDetectLightOff) * this.detectScale;
+            (carriesLight ? CONFIG.avKopegiDetectLightOn : CONFIG.avKopegiDetectLightOff) * this.detectScale;
 
           if (dist > detectRange && dist > CONFIG.gezginProximityDetect) {
             return false;
@@ -5923,9 +6141,9 @@
           return lighting.isPointInBeam(this.x, this.y, maze, player.x, player.y);
         }
 
-        update(dt, player, maze, lighting) {
+        update(dt, player, maze, lighting, lightHolder = player) {
           // Freeze completely whenever the active flashlight beam shines directly on it
-          if (this.isFrozenByFlashlight(player, maze, lighting)) {
+          if (this.isFrozenByFlashlight(lightHolder, maze, lighting)) {
             this.frozen = true;
             this.state = 'frozen';
             this.vx = 0;
@@ -7453,7 +7671,10 @@
 
           // Level progression, stacking upgrades, persistent best record & goals
           this.level = 1;
-          this.mode = 'normal'; // 'normal' (endless levels) | 'daily' (one seeded maze, timed)
+          this.mode = 'normal'; // 'normal' (endless levels) | 'daily' (one seeded maze, timed) | 'coop' (two players)
+          this.player2 = null; // Co-op partner (Rehber), created on the first co-op run
+          this._p2SprintNoiseTimer = 0;
+          this._p2LastFootstepDist = 0;
           this.dailyKey = Game.getDailyKey();
           this.dailyRecord = this._loadDailyRecord();
           this._pendingEnding = false;
@@ -7608,6 +7829,13 @@
             endingActions: document.getElementById('ending-actions'),
             btnEndingClose: document.getElementById('btn-ending-close'),
             gameoverLevelLabel: document.getElementById('gameover-level-label'),
+            btnCoop: document.getElementById('btn-coop'),
+            hudP1Role: document.getElementById('hud-p1-role'),
+            hudP2Hearts: document.getElementById('hud-p2-hearts'),
+            hudP2StaminaFill: document.getElementById('hud-p2-stamina-fill'),
+            hudP2Bottles: document.getElementById('hud-p2-bottles'),
+            hudP2State: document.getElementById('hud-p2-state'),
+            hudBottomHint: document.querySelector ? document.querySelector('.hud-bottom-hint') : null,
             gameoverBestLabel: document.getElementById('gameover-best-label'),
             pauseLevel: document.getElementById('pause-level'),
             pauseKeys: document.getElementById('pause-keys'),
@@ -7726,70 +7954,70 @@
               title: 'Giriş Mührü',
               author: 'Mimar Selim Karahan · 1. Gün',
               text:
-                'Dördümüz yeraltı mahzenini ölçmek için indik: ben, Tarık, Leyla ve Kerem. Tavan arkamızdan çöktüğünde geri dönüş kapandı.\n\nAma burası haritamızdaki mahzen değil. Feneri bir anlığına çevirdiğimde arkamdaki koridorların yer değiştirdiğine yemin edebilirim.',
+                'Dördümüz eski mahzeni ölçmek için indik: ben, Tarık, Leyla ve Kerem. Merdivenin son basamağında tavan arkamızdan çöktü. Toz yatıştığında geldiğimiz yol yoktu.\n\nBurası haritadaki mahzen değil. Feneri bir an arkama çevirdim; ışık geri döndüğünde koridor bir adım sola kaymıştı. Leyla isimlerimizi tebeşirle duvara yazıyor. "Kaybolursak birbirimizi bununla buluruz," diyor.',
             },
             {
               id: 2,
               title: 'Kilitli Kapılar',
               author: 'Mimar Selim · 2. Gün',
               text:
-                'Koridorlara dağılmış piller bizim erzak çantalarımızdan düşmüş. Peki o altın anahtarları kim bıraktı?\n\nDemir kapıların üzerindeki sürgüler içeriden değil, dışarıdan kilitlenmiş. Biri burayı bir sığınak değil, bir kafes olarak inşa etmiş.',
+                'Koridorlara saçılmış piller bizim çantalarımızdan düşmüş. Ama altın anahtarları kimin bıraktığını bilmiyoruz. Avucuma aldığımda hâlâ ılıktılar, sanki biri az önce bırakmış gibi.\n\nDemir kapıların sürgüleri dışarıdan çekilmiş. Biri burayı sığınak olarak değil, kafes olarak yapmış. Her kapı ancak bütün anahtarlar toplanınca açılıyor. Bekleyen biri, saklanan birini ödüllendirmiyor.',
             },
             {
               id: 3,
               title: 'Tarık’ın Paltosu',
               author: 'Mimar Selim · 3. Gün',
               text:
-                'Tarık fenerinin pili bitince karanlıkta bizden koptu. Saatler sonra uzun, kambur bir gölge koridorda ağır adımlarla önümden geçti.\n\nÜzerinde Tarık’ın yırtık paltosu vardı ama yüzü yoktu; yalnızca iki kırmızı kor karanlığın içinden bana bakıyordu. "Gezgin" dediğimiz şey aslında buradan çıkamayanlardan biri.',
+                'Tarık’ın feneri söndü ve karanlıkta bizden koptu. Saatlerce adını bağırdık. Sonra uzun, kambur bir karaltı ağır ağır önümden geçti. Sırtında Tarık’ın yırtık paltosu vardı. Yüzü yoktu; yalnızca iki kırmızı kor.\n\nOna "Gezgin" dedik. Işığı uzaktan görüyor. Feneri açık tutarsan seni koridorun öbür ucundan fark ediyor, kapatırsan yanından geçip gidebiliyor.',
             },
             {
               id: 4,
               title: 'Kör Avcılar',
               author: 'Leyla · 4. Gün',
               text:
-                'Ekiple getirdiğimiz iz sürme köpekleri karanlıkta çıldırdı. Günler sonra aşağı katta birinin hırlamasını duyduk; gözleri kehribar gibi yanıyordu ama artık hiçbir şey görmüyor.\n\nAv Köpeği yalnızca sese geliyor. Koştuğunda, bir anahtar aldığında, hatta feneri tıklattığında bile seni duyuyor.',
+                'Aşağı katta kehribar gözlü bir şey hırlıyordu. Bizim iz köpeklerimizden biriydi belki; artık görmüyor ama her şeyi duyuyor. Koşan adımı, şıngırdayan anahtarı, fenerin tık sesini.\n\nBugün elimdeki boş şişeyi koridorun dibine fırlattım. Cam kırılınca o şey ses gelen yere atıldı, ben de ters yöne süzüldüm. Şişeleri atmayın. Sessizlik burada en değerli erzak.',
             },
             {
               id: 5,
-              title: 'Bitmeyen Çember',
+              title: 'Duvardaki Dolaplar',
               author: 'Leyla · 5. Gün',
               text:
-                'Duvarları kâğıda çizmeye çalıştım. Her kilitli kapıyı açtığımızda yüzeye çıkacağımızı sandık ama her eşik bizi yalnızca daha büyük bir halkaya indirdi.\n\nBu satırları okuyan varsa bilsin: labirent senin yolunu ezberlemeni bekliyor. Haritanı aklında tut, yoksa aynı taşlara dönersin.',
+                'Bazı duvarlara eski ahşap dolaplar gömülmüş. İçine girip kapıyı çektiğinde seni göremiyorlar. Ama nefesini tutman gerekiyor; uzun sürmez, ciğerlerin yanmaya başlar.\n\nSakın biri seni izlerken girme. Kerem öyle yaptı: Gezgin onu girerken gördü, gelip kapıyı açtı. Köpek ise görmeden de buluyor; dolabın önünde fazla oyalanırsa kokunu alıyor.',
             },
             {
               id: 6,
               title: 'Işıkta Donan Şey',
               author: 'Mimar Selim · 6. Gün',
               text:
-                'Beşinci kapıdan sonra koridorların havası buz kesti. Arkamda bir nefes hissedip feneri çevirdiğimde, soluk mor gözlü kapkara bir suret tam önümde taş kesildi.\n\nOna "Gölge" adını verdik. Işık üzerindeyken kımıldayamıyor ama feneri çevirdiğin saniye sessizce üzerine kayıyor.',
+                'Beşinci kapıdan sonra hava buz kesti. Ensemde bir nefes hissettim, feneri çevirdim. Soluk mor gözlü, kapkara bir suret tam önümde taş kesilmişti.\n\nOna "Gölge" dedik. Işık üstündeyken kımıldayamıyor. Ama feneri çevirdiğin an sessizce kayıyor ve sesle kandırılmıyor. Gölgeyle karşılaşırsan ışığını ondan ayırma.',
             },
             {
               id: 7,
               title: 'Kerem’in Sesi',
               author: 'Mimar Selim · 7. Gün',
               text:
-                'Nemli bir koridordan Kerem’in beni çağırdığını duydum. Su damlalarının arasında feneri tuttuğumda orada kıpırdamadan duruyordu.\n\nBana baktı ama konuşmadı. Bu labirent içine düşenleri öldürmüyor... karanlıkta bekleterek onları kendi bekçilerine dönüştürüyor.',
+                'Nemli bir koridordan Kerem’in beni çağırdığını duydum. Damlaların arasında kıpırdamadan duruyordu, sırtı bana dönüktü. "Kerem," dedim.\n\nYavaşça döndü. Yüzünde gözlerinden başka bir şey kalmamıştı. Dudakları kıpırdamadan benim adımı fısıldadı. O andan beri koridorlar beni tanıyor; nereye gitsem bir adım önümde bekliyorlar.',
             },
             {
               id: 8,
-              title: 'Sıcak Pirinç',
+              title: 'Silinen İsimler',
               author: 'Leyla · Bilinmeyen Gün',
               text:
-                'Altın anahtarları avucuma aldığımda hâlâ ılık olduklarını fark ettim. Sanki bizden önce burada kaybolanların son umutlarından dökülmüşler.\n\nKapılar dışarıya açılmıyor olabilir ama durursan karanlık seni yutuyor. İlerlemekten başka çaremiz kalmadı.',
+                'Duvara yazdığım isimler siliniyor. Önce Tarık’ın adı soldu, sonra yüzünü hatırlayamaz oldum. Labirent yer değiştirerek bizi yalnızca yollardan değil, birbirimizin aklından da siliyor.\n\nBu kâğıtları o yüzden bırakıyorum. Bir gün biri hepsini okursa adlarımız yeniden yazılır. Belki o zaman duvarlar onu bırakır. Belki de bizi.',
             },
             {
               id: 9,
               title: 'Son Pil',
               author: 'Mimar Selim · Son Kayıt',
               text:
-                'Fenerim neredeyse söndü, ışık titreyip duruyor. Leyla’yı iki koridor önce kaybettim. Kendi yüzümü bile hatırlamakta zorlanıyorum artık.\n\nAdımlarım ağırlaştı, sanki koridorlar beni nöbete çağırıyor. Işığım bittiğinde ben de diğerleri gibi dolaşmaya başlayacağım.',
+                'Fenerim titriyor, son pil de bitmek üzere. Leyla’yı iki koridor önce kaybettim. Kendi yüzümü hatırlamakta zorlanıyorum; elimdeki kalem bile yabancı geliyor.\n\nAdımlarım ağırlaştı. Sanki koridorlar beni nöbete çağırıyor. Işığım söndüğünde ben de diğerleri gibi dolaşmaya başlayacağım. Arkamdan gelen ayak seslerinin kime ait olduğunu artık soramıyorum.',
             },
             {
               id: 10,
               title: 'Bunu Okuyan Kişiye',
               author: 'Mimar Selim Karahan',
               text:
-                'Eğer bu kâğıdı fenerinin ışığında okuyorsan, bizim bıraktığımız yerden yürüyorsun demektir.\n\nFenerini sakın söndürme, sese dikkat et... ve karanlıkta kırmızı gözlü bir Gezgin görürsen ona adımla seslenme. Artık orada ben yokum.',
+                'Bu kâğıdı fenerinin ışığında okuyorsan, bizim bıraktığımız yerden yürüyorsun demektir. Bütün notları topla; adlarımızı hatırlayan biri olursa yol açılacak.\n\nAma merdivenin dibinde kırmızı gözlü birini görürsen ona adımla seslenme. Artık o ben değilim. Ve karanlıktan kim seslenirse seslensin, sakın cevap verme.',
             },
           ];
         }
@@ -7883,9 +8111,188 @@
           }
         }
 
+        /** Both players in co-op, or just player 1 */
+        getPlayers() {
+          return this.mode === 'coop' && this.player2 ? [this.player, this.player2] : [this.player];
+        }
+
+        isCoop() {
+          return this.mode === 'coop' && Boolean(this.player2);
+        }
+
+        _partnerOf(p) {
+          if (!this.isCoop()) return null;
+          return p === this.player ? this.player2 : this.player;
+        }
+
+        /** Player 1 (Fener) in co-op: WASD + mouse; single player keeps every key */
+        _configurePlayersForMode() {
+          const coop = this.mode === 'coop';
+          document.body.dataset.coop = String(coop);
+          this.player.controls = coop ? 'wasd' : 'all';
+          this.player.aimMode = 'mouse';
+          this.player.hasFlashlight = true;
+          if (coop) {
+            if (!this.player2) this.player2 = new Player(this.player.x, this.player.y, this.player.angle);
+            const p2 = this.player2;
+            p2.controls = 'arrows';
+            p2.aimMode = 'move';
+            p2.hasFlashlight = false;
+            p2.color = CONFIG.coopP2Color;
+          }
+          if (this.dom.hudBottomHint) {
+            this.dom.hudBottomHint.textContent = coop
+              ? 'P1 Fener: WASD · Fare · F · Shift · E   |   P2 Rehber: Ok tuşları · Sağ Shift · Enter · Sağ Ctrl şişe · M harita'
+              : 'WASD Hareket · Fare Nişan · F / Sağ Tık Fener · Shift Koş · E Saklan · Q / Sol Tık Şişe · M Harita · Esc Duraklat';
+          }
+          this._lastBottlesDisplayed = -1;
+        }
+
+        /** Starts a two-player run from level 1 with the chosen difficulty */
+        _startCoopRun(showBanner = false) {
+          this.mode = 'coop';
+          this._configurePlayersForMode();
+          this._resetRunUpgrades();
+          this.loadLevel(1, { resetBattery: true, resetHearts: true, showBanner });
+          this.setState('playing');
+        }
+
+        /** Keeps the two players on one screen: whoever drifts too far is pulled back */
+        _applyCoopTether() {
+          const a = this.player;
+          const b = this.player2;
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy);
+          const maxDist = CONFIG.coopTetherDist;
+          if (dist <= maxDist || dist < 1e-3) return;
+          const excess = dist - maxDist;
+          const ux = dx / dist;
+          const uy = dy / dist;
+          // A downed or hidden player is anchored; the other one does all the giving
+          const aFixed = a.downed || a.hidden;
+          const bFixed = b.downed || b.hidden;
+          const aShare = aFixed ? 0 : bFixed ? 1 : 0.5;
+          const bShare = bFixed ? 0 : aFixed ? 1 : 0.5;
+          a.x += ux * excess * aShare;
+          a.y += uy * excess * aShare;
+          b.x -= ux * excess * bShare;
+          b.y -= uy * excess * bShare;
+          if (aShare > 0) a.resolveWallCollisions(this.maze);
+          if (bShare > 0) b.resolveWallCollisions(this.maze);
+        }
+
+        /** Holding interact next to a downed partner gets them back up */
+        _updateRevive(dt) {
+          const players = this.getPlayers();
+          for (let i = 0; i < players.length; i++) {
+            const downed = players[i];
+            if (!downed.downed) continue;
+            const helper = this._partnerOf(downed);
+            const holding =
+              helper &&
+              !helper.downed &&
+              !helper.hidden &&
+              Math.hypot(helper.x - downed.x, helper.y - downed.y) <= CONFIG.coopReviveRange &&
+              this._isInteractHeld(helper);
+            if (holding) {
+              downed.reviveProgress += dt;
+              if (downed.reviveProgress >= CONFIG.coopReviveTime) {
+                downed.downed = false;
+                downed.reviveProgress = 0;
+                downed.hearts = Math.min(downed.maxHearts, CONFIG.coopReviveHearts);
+                downed.invincibilityTimer = CONFIG.invincibilityDuration * 1.5;
+                if (this.audio) this.audio.playBatteryPickup();
+                this._spawnPickupBurst(downed.x, downed.y, '#f3cb6c', 14);
+                this._syncHUD(true);
+              }
+            } else {
+              downed.reviveProgress = Math.max(0, downed.reviveProgress - dt * 1.5);
+            }
+          }
+        }
+
+        _isInteractHeld(p) {
+          if (p === this.player) return this.input.isHeld('KeyE');
+          return this.input.isHeld('Enter') || this.input.isHeld('NumpadEnter');
+        }
+
+        /** True if a downed partner lies within revive reach of p (interact then revives instead) */
+        _canReviveFrom(p) {
+          const partner = this._partnerOf(p);
+          return Boolean(
+            partner && partner.downed && Math.hypot(partner.x - p.x, partner.y - p.y) <= CONFIG.coopReviveRange
+          );
+        }
+
+        /** Interact for one player: leave/enter a closet or read a lit note */
+        _playerInteract(p) {
+          if (p.downed || this._canReviveFrom(p)) return;
+          const st = this._hideState(p);
+          const note = p === this.player ? this.nearbyNote : this.nearbyNote2;
+          if (p.hidden) {
+            this._exitHiding('voluntary', p);
+          } else if (note && !note.collected) {
+            note.collected = true;
+            this.nearbyNote = null;
+            this.nearbyNote2 = null;
+            this._spawnPickupBurst(note.x, note.y, '#e8d7b0', 10);
+            this._collectAndOpenNote(note.noteId, 'playing');
+          } else if (st.nearbyHidingSpot) {
+            this._enterHiding(st.nearbyHidingSpot, p);
+          }
+        }
+
+        /** Chooses which player a monster hunts this frame: the nearest it can see, else its last prey */
+        _pickMonsterTarget(m) {
+          if (!this.isCoop()) return this.player;
+          const players = this.getPlayers();
+          const standing = players.filter((p) => !p.downed);
+          if (standing.length === 0) return this.player;
+          let best = null;
+          let bestDist = Infinity;
+          for (let i = 0; i < standing.length; i++) {
+            const p = standing[i];
+            if (p.hidden) continue;
+            const seen =
+              typeof m.canSeePlayer === 'function'
+                ? m.canSeePlayer(p, this.maze, this.lighting)
+                : this.maze.hasLineOfSight(m.x, m.y, p.x, p.y);
+            if (!seen) continue;
+            const d = Math.hypot(p.x - m.x, p.y - m.y);
+            if (d < bestDist) {
+              bestDist = d;
+              best = p;
+            }
+          }
+          if (best) {
+            m._target = best;
+            return best;
+          }
+          if (m._target && standing.includes(m._target)) return m._target;
+          let nearest = standing[0];
+          for (let i = 1; i < standing.length; i++) {
+            if (Math.hypot(standing[i].x - m.x, standing[i].y - m.y) < Math.hypot(nearest.x - m.x, nearest.y - m.y)) {
+              nearest = standing[i];
+            }
+          }
+          m._target = nearest;
+          return nearest;
+        }
+
+        /** Whether a world point is visible: in player 1's light, or in Rehber's lantern glow */
+        _isLitForAnyone(x, y) {
+          if (this.lighting.isPointLit(x, y, this.maze, this.player.x, this.player.y)) return true;
+          const p2 = this.isCoop() ? this.player2 : null;
+          if (!p2 || p2.hidden) return false;
+          const reach = CONFIG.ambientRadius * CONFIG.coopP2GlowScale * 0.9;
+          return Math.hypot(x - p2.x, y - p2.y) <= reach && this.maze.hasLineOfSight(p2.x, p2.y, x, y);
+        }
+
         /** Starts an endless run from level 1 with the chosen difficulty */
         _startNormalRun(showBanner = false) {
           this.mode = 'normal';
+          this._configurePlayersForMode();
           this._resetRunUpgrades();
           this.loadLevel(1, { resetBattery: true, resetHearts: true, showBanner });
           this.setState('playing');
@@ -7894,6 +8301,7 @@
         /** Starts (or restarts) an attempt at today's seeded maze */
         _startDailyRun() {
           this.mode = 'daily';
+          this._configurePlayersForMode();
           this._ensureDailyRecordForToday();
           this.dailyRecord.attempts += 1;
           this._saveDailyRecord();
@@ -7905,6 +8313,7 @@
         /** Back to the menu with a fresh level-1 maze drifting in the background */
         _returnToTitle() {
           this.mode = 'normal';
+          this._configurePlayersForMode();
           this._resetRunUpgrades();
           this.loadLevel(1, { resetBattery: true, resetHearts: true, showBanner: false });
           this.setState('title');
@@ -8470,6 +8879,11 @@
           const preset = Game.getDifficultyPreset(this.mode === 'daily' ? 'normal' : this.difficulty);
           this.player.maxHearts = preset.hearts;
           this.player.hearts = preset.hearts;
+          if (this.player2) {
+            this.player2.resetUpgrades();
+            this.player2.maxHearts = preset.hearts;
+            this.player2.hearts = preset.hearts;
+          }
           this.lighting.batteryDrainScale = preset.batteryDrain;
           this.bottleCount = Math.min(CONFIG.bottleMaxCarry, preset.bottles);
           this._bottleCooldown = 0;
@@ -8487,7 +8901,7 @@
         }
 
         _openUpgradeScreen() {
-          this._updateBestLevel(this.level + 1);
+          if (this.mode === 'normal') this._updateBestLevel(this.level + 1);
           this.pendingUpgradeChoices = this._pickRandomUpgrades(3);
 
           if (this.dom.upgradeTitle) {
@@ -8538,15 +8952,21 @@
             this.lighting.addBattery(25);
           } else if (upgradeId === 'quieter_steps') {
             this.noiseScale = Math.max(0.32, this.noiseScale * 0.78);
-          } else if (upgradeId === 'more_stamina') {
-            this.player.maxStamina += 25;
-            this.player.stamina = this.player.maxStamina;
-            this.player.staminaRegenScale = Math.min(2.4, this.player.staminaRegenScale * 1.22);
-          } else if (upgradeId === 'extra_heart') {
-            this.player.maxHearts = Math.min(6, this.player.maxHearts + 1);
-            this.player.hearts = Math.min(this.player.maxHearts, this.player.hearts + 1);
-          } else if (upgradeId === 'faster_movement') {
-            this.player.speedScale = Math.min(1.65, this.player.speedScale * 1.1);
+          }
+          // Body upgrades strengthen both players in co-op
+          const bodies = this.getPlayers();
+          for (let i = 0; i < bodies.length; i++) {
+            const b = bodies[i];
+            if (upgradeId === 'more_stamina') {
+              b.maxStamina += 25;
+              b.stamina = b.maxStamina;
+              b.staminaRegenScale = Math.min(2.4, b.staminaRegenScale * 1.22);
+            } else if (upgradeId === 'extra_heart') {
+              b.maxHearts = Math.min(6, b.maxHearts + 1);
+              b.hearts = Math.min(b.maxHearts, b.hearts + 1);
+            } else if (upgradeId === 'faster_movement') {
+              b.speedScale = Math.min(1.65, b.speedScale * 1.1);
+            }
           }
 
           this.audio.playKeyPickup();
@@ -8625,6 +9045,14 @@
               e.currentTarget.blur();
               this.audio.unlock();
               this._startNormalRun(false);
+            });
+          }
+
+          if (this.dom.btnCoop) {
+            this.dom.btnCoop.addEventListener('click', (e) => {
+              e.currentTarget.blur();
+              this.audio.unlock();
+              this._startCoopRun(false);
             });
           }
 
@@ -8745,6 +9173,7 @@
             this.dom.btnRetry.addEventListener('click', (e) => {
               e.currentTarget.blur();
               if (this.mode === 'daily') this._startDailyRun();
+              else if (this.mode === 'coop') this._startCoopRun(true);
               else this._startNormalRun(true);
             });
           }
@@ -8798,6 +9227,10 @@
           }
 
           if (this.state === 'title') {
+            if (code === 'KeyC') {
+              this._startCoopRun(false);
+              return;
+            }
             const pickMap = { Digit1: 'kolay', Digit2: 'normal', Digit3: 'kabus' };
             if (code in pickMap) {
               this.setDifficulty(pickMap[code]);
@@ -8851,6 +9284,7 @@
           if (this.state === 'gameover') {
             if (code === 'Enter' || code === 'Space') {
               if (this.mode === 'daily') this._startDailyRun();
+              else if (this.mode === 'coop') this._startCoopRun(true);
               else this._startNormalRun(true);
             }
             return;
@@ -8867,22 +9301,21 @@
             if (code === 'Escape' || code === 'KeyP') {
               this.setState('paused');
             } else if (code === 'KeyE') {
-              if (this.player.hidden) {
-                this._exitHiding('voluntary');
-              } else if (this.nearbyNote && !this.nearbyNote.collected) {
-                const targetNote = this.nearbyNote;
-                targetNote.collected = true;
-                this.nearbyNote = null;
-                this._spawnPickupBurst(targetNote.x, targetNote.y, '#e8d7b0', 10);
-                this._collectAndOpenNote(targetNote.noteId, 'playing');
-              } else if (this.nearbyHidingSpot) {
-                this._enterHiding(this.nearbyHidingSpot);
-              }
+              this._playerInteract(this.player);
+            } else if ((code === 'Enter' || code === 'NumpadEnter') && this.isCoop()) {
+              this._playerInteract(this.player2);
+            } else if ((code === 'ControlRight' || code === 'Numpad0' || code === 'Slash') && this.isCoop()) {
+              const p2 = this.player2;
+              this.throwBottle(
+                p2.x + Math.cos(p2.angle) * CONFIG.coopP2ThrowDist,
+                p2.y + Math.sin(p2.angle) * CONFIG.coopP2ThrowDist,
+                p2
+              );
             } else if (code === 'KeyR' && this.mode === 'daily') {
               this._startDailyRun();
             } else if (code === 'KeyR') {
               this.loadLevel(this.level, { resetBattery: true, resetHearts: true, showBanner: true });
-            } else if ((code === 'KeyF' || code === 'MouseRight') && this.player.hidden) {
+            } else if ((code === 'KeyF' || code === 'MouseRight') && (this.player.hidden || this.player.downed)) {
               // The flashlight stays off inside a closet; light would give the hiding spot away
             } else if (code === 'KeyF' || code === 'MouseRight') {
               const isNowOn = this.lighting.toggleFlashlight();
@@ -8890,9 +9323,12 @@
               this.emitNoise(this.player.x, this.player.y, CONFIG.noiseClickRadius);
               this._syncHUD();
             } else if (code === 'KeyM') {
-              this.showMap = !this.showMap;
-              this._needsRender = true;
-            } else if (code === 'KeyQ' || code === 'MouseLeft') {
+              // In co-op the map belongs to Rehber: it only opens while Rehber is on their feet
+              if (!this.isCoop() || !this.player2.downed) {
+                this.showMap = !this.showMap;
+                this._needsRender = true;
+              }
+            } else if ((code === 'KeyQ' || code === 'MouseLeft') && !this.isCoop()) {
               if (this.input.hasMouseMoved) {
                 const target = this.input.getMouseWorld(this.camera, this.viewWidth, this.viewHeight);
                 this.throwBottle(target.x, target.y);
@@ -8964,18 +9400,18 @@
         }
 
         /** Throws a bottle toward a world point; it shatters where it lands or on the first wall */
-        throwBottle(targetX, targetY) {
-          if (this.state !== 'playing' || this.player.hidden) return false;
+        throwBottle(targetX, targetY, thrower = this.player) {
+          if (this.state !== 'playing' || thrower.hidden || thrower.downed) return false;
           if (this.bottleCount <= 0 || this._bottleCooldown > 0) return false;
 
-          const px = this.player.x;
-          const py = this.player.y;
+          const px = thrower.x;
+          const py = thrower.y;
           let dx = targetX - px;
           let dy = targetY - py;
           let dist = Math.hypot(dx, dy);
           if (!Number.isFinite(dist) || dist < 1e-3) {
-            dx = Math.cos(this.player.angle);
-            dy = Math.sin(this.player.angle);
+            dx = Math.cos(thrower.angle);
+            dy = Math.sin(thrower.angle);
             dist = CONFIG.bottleThrowMaxDist;
           }
           const len = Math.hypot(dx, dy);
@@ -9099,6 +9535,19 @@
 
           const spawn = this.maze.cellToWorldCenter(this.maze.startCell.col, this.maze.startCell.row);
           this.player.reset(spawn.x, spawn.y, this.maze.initialFacingAngle, { resetHearts });
+          if (this.isCoop()) {
+            const side = this.maze.initialFacingAngle + Math.PI / 2;
+            this.player2.reset(spawn.x + Math.cos(side) * 16, spawn.y + Math.sin(side) * 16, this.maze.initialFacingAngle, {
+              resetHearts,
+            });
+            this.player2.resolveWallCollisions(this.maze);
+            this.player.x -= Math.cos(side) * 16;
+            this.player.y -= Math.sin(side) * 16;
+            this.player.resolveWallCollisions(this.maze);
+            this._p2SprintNoiseTimer = 0;
+            this._p2LastFootstepDist = 0;
+          }
+          this.nearbyNote2 = null;
 
           if (resetBattery) {
             this.lighting.resetBattery();
@@ -9251,7 +9700,7 @@
           } else if (nextState === 'gameover') {
             this.input.clearHeld();
             this._hideLevelBanner();
-            if (this.mode !== 'daily') {
+            if (this.mode === 'normal') {
               this._updateBestLevel(this.level);
             }
             this._updateGameOverStats();
@@ -9304,12 +9753,14 @@
             this.dom.gameoverElapsed.textContent = this._formatElapsed();
           }
           if (this.dom.gameoverBestLabel) {
-            this.dom.gameoverBestLabel.textContent = isDaily ? 'Bugünün En İyisi' : 'En İyi Rekor';
+            this.dom.gameoverBestLabel.textContent = isDaily ? 'Bugünün En İyisi' : this.mode === 'coop' ? 'Mod' : 'En İyi Rekor';
           }
           if (this.dom.gameoverBest) {
             this.dom.gameoverBest.textContent = isDaily
               ? Game.formatRunTime(this.dailyRecord ? this.dailyRecord.best : null)
-              : `Bölüm ${this.bestLevel} · ${Game.getDifficultyPreset(this.difficulty).name}`;
+              : this.mode === 'coop'
+                ? `İki Kişilik · ${Game.getDifficultyPreset(this.difficulty).name}`
+                : `Bölüm ${this.bestLevel} · ${Game.getDifficultyPreset(this.difficulty).name}`;
           }
         }
 
@@ -9412,6 +9863,33 @@
 
           // Update player movement, stamina, invincibility, wall collisions, and cursor target angle
           this.player.update(dt, this.input, this.maze, this.camera, this.viewWidth, this.viewHeight);
+          if (this.isCoop()) {
+            const p2 = this.player2;
+            p2.update(dt, this.input, this.maze, this.camera, this.viewWidth, this.viewHeight);
+            this._applyCoopTether();
+            this._updateRevive(dt);
+            const p2Cell = this.maze.worldToCell(p2.x, p2.y);
+            this.maze.markCellExplored(p2Cell.col, p2Cell.row);
+
+            // Rehber's footsteps and sprint noise
+            const p2Speed = Math.hypot(p2.vx, p2.vy);
+            if (p2Speed > 28) {
+              const stride = p2.isSprinting ? CONFIG.audio.footstepSprintDist : CONFIG.audio.footstepWalkDist;
+              if (p2.walkDistance - this._p2LastFootstepDist >= stride) {
+                this._p2LastFootstepDist = p2.walkDistance;
+                this.audio.playFootstep(p2.isSprinting);
+              }
+            }
+            if (p2.isSprinting && p2Speed > 40) {
+              this._p2SprintNoiseTimer -= dt;
+              if (this._p2SprintNoiseTimer <= 0) {
+                this._p2SprintNoiseTimer = CONFIG.noiseSprintInterval;
+                this.emitNoise(p2.x, p2.y, CONFIG.noiseSprintRadius);
+              }
+            } else {
+              this._p2SprintNoiseTimer = Math.min(this._p2SprintNoiseTimer, 0.12);
+            }
+          }
 
           // Closet hiding: nearby "E: Saklan" detection, held breath, witnesses & sniffing hounds
           if (this._updateHiding(dt)) {
@@ -9695,12 +10173,23 @@
           let nearestDist = Infinity;
           let anyChasing = false;
 
+          const players = this.getPlayers();
           for (let i = 0; i < this.monsters.length; i++) {
             const m = this.monsters[i];
             const prevState = m.state;
-            m.update(dt, this.player, this.maze, this.lighting);
+            const target = this._pickMonsterTarget(m);
+            if (m.type === 'golge') {
+              // Gölge freezes in the Fener's beam no matter whom it is stalking
+              m.update(dt, target, this.maze, this.lighting, this.player);
+            } else {
+              m.update(dt, target, this.maze, this.lighting);
+            }
 
-            const dist = Math.hypot(this.player.x - m.x, this.player.y - m.y);
+            let dist = Infinity;
+            for (let j = 0; j < players.length; j++) {
+              if (players[j].downed) continue;
+              dist = Math.min(dist, Math.hypot(players[j].x - m.x, players[j].y - m.y));
+            }
             if (dist < nearestDist) nearestDist = dist;
 
             // Monster growl when starting a chase (or when Gölge unfreezes nearby in the dark)
@@ -9718,13 +10207,16 @@
             if (m.frozen) continue;
             // A monster startled by a bottle is busy staring at the noise
             if (m.distractTimer > 0) continue;
-            // Monsters brushing past a closet cannot touch the player inside (discovery is handled in _updateHiding)
-            if (this.player.hidden) continue;
-
-            const hitDist = this.player.radius + m.radius + 3;
-            if (m.attackCooldown <= 0 && dist <= hitDist) {
-              if (this._applyMonsterHit(m)) {
-                return true;
+            for (let j = 0; j < players.length; j++) {
+              const p = players[j];
+              // Monsters brushing past a closet cannot touch the player inside (discovery is handled in _updateHiding)
+              if (p.hidden || p.downed) continue;
+              const hitDist = p.radius + m.radius + 3;
+              if (m.attackCooldown <= 0 && Math.hypot(p.x - m.x, p.y - m.y) <= hitDist) {
+                if (this._applyMonsterHit(m, p)) {
+                  return true;
+                }
+                break;
               }
             }
           }
@@ -9750,47 +10242,72 @@
           if (anyChasing) {
             threat = Math.min(1, Math.max(threat, 0.45) + 0.18);
           }
-          const isStill = Math.hypot(this.player.vx, this.player.vy) < 12;
+          const isStill = Math.hypot(this.player.vx, this.player.vy) < 12 && (!this.isCoop() || Math.hypot(this.player2.vx, this.player2.vy) < 12);
           const lowBattery = this.lighting.battery <= CONFIG.batteryLowThreshold;
           this.audio.update(dt, threat, true, { isStill, lowBattery });
           return false;
         }
 
         /** Applies one monster hit to the player with flash, shake & glitch; returns true on Game Over */
-        _applyMonsterHit(m) {
-          if (!this.player.takeDamage(m.x, m.y)) return false;
+        _applyMonsterHit(m, p = this.player) {
+          if (!p.takeDamage(m.x, m.y)) return false;
           m.attackCooldown = CONFIG.gezginAttackCooldown;
           this.damageFlash = 1;
           this.shakeTimer = CONFIG.screenShakeDuration;
           this.shakeMagnitude = CONFIG.screenShakeMagnitude;
           this._triggerGlitch(1.0, CONFIG.glitchHitDuration);
           this.audio.playPlayerHit();
-          this._spawnPickupBurst(this.player.x, this.player.y, '#e44b4f', 16);
-          this._syncHUD(true);
+          this._spawnPickupBurst(p.x, p.y, '#e44b4f', 16);
 
-          if (this.player.hearts <= 0) {
+          if (p.hearts <= 0) {
+            if (this.isCoop()) {
+              // Down, not out: the partner can still pull you back up
+              p.downed = true;
+              p.reviveProgress = 0;
+              p.vx = 0;
+              p.vy = 0;
+              if (m._target === p) m._target = null;
+              if (this.getPlayers().every((pl) => pl.downed)) {
+                this._syncHUD(true);
+                this.setState('gameover');
+                return true;
+              }
+              this._syncHUD(true);
+              return false;
+            }
+            this._syncHUD(true);
             this.setState('gameover');
             return true;
           }
+          this._syncHUD(true);
           return false;
         }
 
-        /** Slips the player into a closet; monsters that see it happen remember the spot */
-        _enterHiding(spot) {
-          if (!spot || spot.occupied || this.player.hidden) return;
+        /**
+         * Per-player closet state. Player 1 keeps it on the game itself (the original
+         * fields); player 2 carries the same fields on its own Player object.
+         */
+        _hideState(p) {
+          return !p || p === this.player ? this : p;
+        }
+
+        /** Slips a player into a closet; monsters that see it happen remember the spot */
+        _enterHiding(spot, p = this.player) {
+          if (!spot || spot.occupied || p.hidden || p.downed) return;
+          const st = this._hideState(p);
 
           for (let i = 0; i < this.monsters.length; i++) {
             const m = this.monsters[i];
             let witnessed = false;
             if (typeof m.canSeePlayer === 'function') {
-              witnessed = m.canSeePlayer(this.player, this.maze, this.lighting);
+              witnessed = m.canSeePlayer(p, this.maze, this.lighting);
             } else {
               // Gölge has no eyes to fool: it only loses you if it is frozen or far and out of sight
-              const d = Math.hypot(this.player.x - m.x, this.player.y - m.y);
-              witnessed = !m.frozen && d < 220 && this.maze.hasLineOfSight(m.x, m.y, this.player.x, this.player.y);
+              const d = Math.hypot(p.x - m.x, p.y - m.y);
+              witnessed = !m.frozen && d < 220 && this.maze.hasLineOfSight(m.x, m.y, p.x, p.y);
             }
-            m.knowsHidingSpot = witnessed;
             if (witnessed) {
+              m.knowsHidingSpot = true;
               // Point the witness straight at the closet door
               if ('lastKnownX' in m) {
                 m.lastKnownX = spot.x;
@@ -9800,76 +10317,103 @@
                 m.targetX = spot.x;
                 m.targetY = spot.y;
               }
+            } else if (!this._anyoneHidden()) {
+              m.knowsHidingSpot = false;
             }
           }
 
-          this._flashlightBeforeHide = this.lighting.flashlightOn;
-          this.lighting.flashlightOn = false;
-          this.player.enterHiding(spot);
+          // Only the flashlight carrier switches the light off inside
+          if (p === this.player) {
+            st._flashlightBeforeHide = this.lighting.flashlightOn;
+            this.lighting.flashlightOn = false;
+          }
+          p.enterHiding(spot);
           spot.occupied = true;
-          this.nearbyHidingSpot = null;
-          this._hideSniffTimer = 0;
+          st.nearbyHidingSpot = null;
+          st._hideSniffTimer = 0;
           this.audio.playClosetDoor(true);
           this.emitNoise(spot.x, spot.y, CONFIG.hideCreakNoiseRadius);
           this._syncHUD(true);
         }
 
-        /** Leaves the closet: 'voluntary' (E), 'gasp' (out of breath) or 'found' (dragged out) */
-        _exitHiding(reason = 'voluntary') {
-          if (!this.player.hidden) return;
-          const spot = this.player.exitHiding();
-          if (spot) spot.occupied = false;
-          for (let i = 0; i < this.monsters.length; i++) {
-            this.monsters[i].knowsHidingSpot = false;
+        _anyoneHidden() {
+          const players = this.getPlayers ? this.getPlayers() : [this.player];
+          for (let i = 0; i < players.length; i++) {
+            if (players[i].hidden) return true;
           }
-          this._hideCooldown = CONFIG.hideReenterCooldown;
-          this._hideSniffTimer = 0;
+          return false;
+        }
 
-          if (this._flashlightBeforeHide && this.lighting.battery > 0) {
-            this.lighting.flashlightOn = true;
+        /** Leaves the closet: 'voluntary' (E), 'gasp' (out of breath) or 'found' (dragged out) */
+        _exitHiding(reason = 'voluntary', p = this.player) {
+          if (!p.hidden) return;
+          const st = this._hideState(p);
+          const spot = p.exitHiding();
+          if (spot) spot.occupied = false;
+          if (!this._anyoneHidden()) {
+            for (let i = 0; i < this.monsters.length; i++) {
+              this.monsters[i].knowsHidingSpot = false;
+            }
           }
-          this._flashlightBeforeHide = false;
+          st._hideCooldown = CONFIG.hideReenterCooldown;
+          st._hideSniffTimer = 0;
+
+          if (p === this.player) {
+            if (st._flashlightBeforeHide && this.lighting.battery > 0) {
+              this.lighting.flashlightOn = true;
+            }
+            st._flashlightBeforeHide = false;
+          }
 
           this.audio.playClosetDoor(false);
           if (reason === 'gasp') {
             this.audio.playGasp();
-            this.emitNoise(this.player.x, this.player.y, CONFIG.hideGaspNoiseRadius);
+            this.emitNoise(p.x, p.y, CONFIG.hideGaspNoiseRadius);
           } else if (reason === 'voluntary') {
-            this.emitNoise(this.player.x, this.player.y, CONFIG.hideCreakNoiseRadius);
+            this.emitNoise(p.x, p.y, CONFIG.hideCreakNoiseRadius);
           }
           this._syncHUD(true);
         }
 
-        /** Per-frame hiding logic; returns true if the player was dragged out and the game ended */
+        /** Per-frame hiding logic for every player; returns true if a player was dragged out and the game ended */
         _updateHiding(dt) {
-          if (this._hideCooldown > 0) {
-            this._hideCooldown = Math.max(0, this._hideCooldown - dt);
+          const players = this.getPlayers ? this.getPlayers() : [this.player];
+          for (let i = 0; i < players.length; i++) {
+            if (this._updateHidingFor(dt, players[i])) return true;
+          }
+          return false;
+        }
+
+        _updateHidingFor(dt, p) {
+          const st = this._hideState(p);
+          if (st._hideCooldown > 0) {
+            st._hideCooldown = Math.max(0, st._hideCooldown - dt);
           }
 
-          if (!this.player.hidden) {
-            // Find the nearest free closet within reach for the "E: Saklan" prompt
+          if (!p.hidden) {
+            // Find the nearest free closet within reach for the "Saklan" prompt
             let closest = null;
             let closestDist = CONFIG.hideInteractRadius;
-            if (this._hideCooldown <= 0) {
+            if (st._hideCooldown <= 0 && !p.downed) {
               for (let i = 0; i < this.hidingSpots.length; i++) {
                 const s = this.hidingSpots[i];
                 if (s.occupied) continue;
-                const d = Math.hypot(this.player.x - s.x, this.player.y - s.y);
+                const d = Math.hypot(p.x - s.x, p.y - s.y);
                 if (d <= closestDist) {
                   closestDist = d;
                   closest = s;
                 }
               }
             }
-            this.nearbyHidingSpot = closest;
+            st.nearbyHidingSpot = closest;
             return false;
           }
 
-          this.nearbyHidingSpot = null;
+          st.nearbyHidingSpot = null;
 
           // Out of breath: burst out gasping loudly
-          if (this.player.stamina <= 0) {
-            this._exitHiding('gasp');
+          if (p.stamina <= 0) {
+            this._exitHiding('gasp', p);
             return false;
           }
 
@@ -9877,12 +10421,12 @@
           for (let i = 0; i < this.monsters.length; i++) {
             const m = this.monsters[i];
             if (m.frozen) continue;
-            const d = Math.hypot(this.player.x - m.x, this.player.y - m.y);
+            const d = Math.hypot(p.x - m.x, p.y - m.y);
 
             // A monster that saw you hide walks up and tears the door open
             if (m.knowsHidingSpot && m.attackCooldown <= 0 && d <= CONFIG.hideDiscoverRange) {
-              this._exitHiding('found');
-              return this._applyMonsterHit(m);
+              this._exitHiding('found', p);
+              return this._applyMonsterHit(m, p);
             }
             if (m.type === 'avkopegi' && m.attackCooldown <= 0 && d <= CONFIG.hideSniffRange) {
               sniffer = m;
@@ -9891,13 +10435,13 @@
 
           // Av Köpeği sniffs out an occupied closet if it lingers close enough
           if (sniffer) {
-            this._hideSniffTimer += dt;
-            if (this._hideSniffTimer >= CONFIG.hideSniffTime) {
-              this._exitHiding('found');
-              return this._applyMonsterHit(sniffer);
+            st._hideSniffTimer += dt;
+            if (st._hideSniffTimer >= CONFIG.hideSniffTime) {
+              this._exitHiding('found', p);
+              return this._applyMonsterHit(sniffer, p);
             }
           } else {
-            this._hideSniffTimer = Math.max(0, this._hideSniffTimer - dt * 0.6);
+            st._hideSniffTimer = Math.max(0, st._hideSniffTimer - dt * 0.6);
           }
           return false;
         }
@@ -9913,6 +10457,41 @@
         }
 
         /** Updates keys, battery pickups, stuck timer, and exit door; returns true if advancing level */
+        /** True if any standing, visible player is within r of (x, y) */
+        _anyPlayerWithin(x, y, r) {
+          const players = this.getPlayers();
+          for (let i = 0; i < players.length; i++) {
+            const p = players[i];
+            if (p.downed || p.hidden) continue;
+            if (Math.hypot(p.x - x, p.y - y) <= r) return true;
+          }
+          return false;
+        }
+
+        /**
+         * Single player: step onto the open door. Co-op: someone steps on it and every
+         * standing partner is gathered close by (a downed partner is carried along).
+         */
+        _isExitReached() {
+          const door = this.exitDoor;
+          if (!door || !door.open) return false;
+          const players = this.getPlayers();
+          const standing = players.filter((p) => !p.downed);
+          if (standing.length === 0) return false;
+          const onDoor = standing.some((p) => !p.hidden && Math.hypot(p.x - door.x, p.y - door.y) <= CONFIG.doorTriggerRadius);
+          if (!onDoor) return false;
+          return standing.every((p) => !p.hidden && Math.hypot(p.x - door.x, p.y - door.y) <= CONFIG.coopDoorGatherRadius);
+        }
+
+        /** Co-op: someone waits at the open door while the partner is still away */
+        _isWaitingForPartnerAtDoor() {
+          if (!this.isCoop() || !this.exitDoor || !this.exitDoor.open) return false;
+          const door = this.exitDoor;
+          const standing = this.getPlayers().filter((p) => !p.downed);
+          const near = standing.filter((p) => Math.hypot(p.x - door.x, p.y - door.y) <= CONFIG.coopDoorGatherRadius);
+          return near.length > 0 && near.length < standing.length;
+        }
+
         _updateLevelGoals(dt) {
           const px = this.player.x;
           const py = this.player.y;
@@ -9923,7 +10502,7 @@
           for (let i = 0; i < this.keys.length; i++) {
             const k = this.keys[i];
             if (k.collected) continue;
-            if (Math.hypot(px - k.x, py - k.y) <= pickupR) {
+            if (this._anyPlayerWithin(k.x, k.y, pickupR)) {
               k.collected = true;
               this.timeSinceLastKey = 0;
               this.audio.playKeyPickup();
@@ -9965,14 +10544,30 @@
               closestNote = n;
             }
           }
-          this.nearbyNote = closestNote;
+          this.nearbyNote = this.player.downed ? null : closestNote;
+
+          // Rehber reads notes lit by the Fener's beam or right inside its own lantern glow
+          this.nearbyNote2 = null;
+          if (this.isCoop() && !this.player2.downed && !this.player2.hidden) {
+            const p2 = this.player2;
+            let best = CONFIG.noteInteractRadius;
+            for (let i = 0; i < this.notes.length; i++) {
+              const n = this.notes[i];
+              if (n.collected) continue;
+              const d = Math.hypot(p2.x - n.x, p2.y - n.y);
+              if (d <= best && (d < 40 || (beamOn && this.lighting.isPointInBeam(n.x, n.y, this.maze, px, py)))) {
+                best = d;
+                this.nearbyNote2 = n;
+              }
+            }
+          }
 
           // 2. Battery pickups (only consumed when battery is below 100%; emits noise)
           if (this.lighting.battery < CONFIG.batteryMax - 0.5) {
             for (let i = 0; i < this.batteries.length; i++) {
               const b = this.batteries[i];
               if (b.collected) continue;
-              if (Math.hypot(px - b.x, py - b.y) <= pickupR) {
+              if (this._anyPlayerWithin(b.x, b.y, pickupR)) {
                 b.collected = true;
                 this.lighting.addBattery(CONFIG.batteryPickupAmount);
                 this.audio.playBatteryPickup();
@@ -9988,7 +10583,7 @@
             for (let i = 0; i < this.bottlePickups.length; i++) {
               const b = this.bottlePickups[i];
               if (b.collected) continue;
-              if (Math.hypot(px - b.x, py - b.y) <= pickupR) {
+              if (this._anyPlayerWithin(b.x, b.y, pickupR)) {
                 b.collected = true;
                 this.bottleCount++;
                 if (this.audio) this.audio.playBottlePickup();
@@ -10003,7 +10598,7 @@
           // 3. Exit door animation & between-level upgrade screen trigger
           if (this.exitDoor && this.exitDoor.open) {
             this.exitDoor.openProgress = Math.min(1, this.exitDoor.openProgress + dt * 2.2);
-            if (Math.hypot(px - this.exitDoor.x, py - this.exitDoor.y) <= CONFIG.doorTriggerRadius) {
+            if (this._isExitReached()) {
               if (this.mode === 'daily') {
                 this._completeDaily();
               } else {
@@ -10080,15 +10675,20 @@
             }
           }
 
-          // Bottle count icons
-          if (this.dom.hudBottles && (force || this._lastBottlesDisplayed !== this.bottleCount)) {
+          // Bottle count icons (in co-op the bottles are Rehber's, shown on the P2 panel)
+          if (force || this._lastBottlesDisplayed !== this.bottleCount) {
             this._lastBottlesDisplayed = this.bottleCount;
-            const icons = this.dom.hudBottles.querySelectorAll('.hud-bottle');
-            for (let i = 0; i < icons.length; i++) {
-              icons[i].dataset.filled = String(i < this.bottleCount);
+            for (const list of [this.dom.hudBottles, this.dom.hudP2Bottles]) {
+              if (!list) continue;
+              const icons = list.querySelectorAll('.hud-bottle');
+              for (let i = 0; i < icons.length; i++) {
+                icons[i].dataset.filled = String(i < this.bottleCount);
+              }
+              list.setAttribute('aria-label', `${this.bottleCount} şişe`);
             }
-            this.dom.hudBottles.setAttribute('aria-label', `${this.bottleCount} şişe`);
           }
+
+          if (this.isCoop()) this._syncCoopHUD(force);
 
           // Movement status label
           const moveLabel = this.player.hidden ? 'hidden' : this.player.isSprinting ? 'sprint' : 'walk';
@@ -10150,9 +10750,58 @@
           }
         }
 
+        /** P2 (Rehber) panel: hearts, stamina and state */
+        _syncCoopHUD(force = false) {
+          const p2 = this.player2;
+          if (this.dom.hudP2Hearts) {
+            const key = `${p2.hearts}/${p2.maxHearts}`;
+            if (force || this._lastP2Hearts !== key) {
+              this._lastP2Hearts = key;
+              this.dom.hudP2Hearts.innerHTML = '';
+              for (let i = 0; i < p2.maxHearts; i++) {
+                const span = document.createElement('span');
+                span.className = 'hud-p2-heart';
+                span.dataset.filled = String(i < p2.hearts);
+                this.dom.hudP2Hearts.appendChild(span);
+              }
+              this.dom.hudP2Hearts.setAttribute('aria-label', `${p2.hearts} can kaldı`);
+            }
+          }
+          if (this.dom.hudP2StaminaFill) {
+            const maxStam = Math.max(1, p2.maxStamina);
+            this.dom.hudP2StaminaFill.style.transform = `scaleX(${Math.max(0, Math.min(1, p2.stamina / maxStam)).toFixed(4)})`;
+          }
+          if (this.dom.hudP2State) {
+            const label = p2.downed
+              ? 'Yerde · P1 E basılı tutsun'
+              : this.player.downed
+                ? 'P1 yerde · Enter basılı tut'
+                : p2.hidden
+                  ? 'Saklanıyor'
+                  : p2.isSprinting
+                    ? 'Koşuyor'
+                    : 'Yürüyor';
+            if (force || this._lastP2State !== label) {
+              this._lastP2State = label;
+              this.dom.hudP2State.textContent = label;
+              this.dom.hudP2State.dataset.alert = String(p2.downed || this.player.downed);
+            }
+          }
+        }
+
         _updateCamera(dt) {
           let targetX = this.player.x;
           let targetY = this.player.y;
+
+          if (this.isCoop()) {
+            // Shared screen: frame the midpoint between both players, no look-ahead or sway
+            targetX = (this.player.x + this.player2.x) * 0.5;
+            targetY = (this.player.y + this.player2.y) * 0.5;
+            const alphaCoop = 1 - Math.exp(-CONFIG.cameraSmooth * dt);
+            this.camera.x += (targetX - this.camera.x) * alphaCoop;
+            this.camera.y += (targetY - this.camera.y) * alphaCoop;
+            return;
+          }
 
           if (this.input.hasMouseMoved && CONFIG.cameraLookAhead > 0) {
             const offsetX = (this.input.mouseX - this.viewWidth * 0.5) * CONFIG.cameraLookAhead;
@@ -10224,8 +10873,11 @@
             this._renderHidingSpots(ctx, renderCam);
             this._renderLitItems(ctx);
             this._renderLitMonsters(ctx);
+            if (this.isCoop() && !this.player2.hidden) {
+              this._renderPlayerBody(ctx, this.player2, this.player2.angle, false);
+            }
             if (!this.player.hidden) {
-              this.player.render(ctx, this.lighting.beamAngle, beamActive);
+              this._renderPlayerBody(ctx, this.player, this.lighting.beamAngle, beamActive);
             }
           }
 
@@ -10241,7 +10893,10 @@
             this.viewWidth,
             this.viewHeight,
             beamMuzzle.x,
-            beamMuzzle.y
+            beamMuzzle.y,
+            this.isCoop() && this.state !== 'title' && !this.player2.hidden
+              ? [{ x: this.player2.x, y: this.player2.y, scale: CONFIG.coopP2GlowScale }]
+              : []
           );
 
           // Remember lit areas during active gameplay
@@ -10264,12 +10919,15 @@
             this._renderNoiseRipples(ctx);
             this._renderThrownBottles(ctx);
             this._renderPickupParticles(ctx);
-            if (this.state === 'playing' && this.nearbyNote && !this.nearbyNote.collected) {
-              this._renderNotePrompt(ctx, this.nearbyNote.x, this.nearbyNote.y, 'E: Oku');
-            } else if (this.state === 'playing' && this.player.hidden && this.player.hidingSpot) {
-              this._renderNotePrompt(ctx, this.player.hidingSpot.exitX, this.player.hidingSpot.exitY, 'E: Çık');
-            } else if (this.state === 'playing' && this.nearbyHidingSpot) {
-              this._renderNotePrompt(ctx, this.nearbyHidingSpot.x, this.nearbyHidingSpot.y, 'E: Saklan');
+            if (this.state === 'playing') {
+              this._renderCoopOverlays(ctx);
+              this._renderInteractPrompts(ctx, this.player, 'E', this.nearbyNote);
+              if (this.isCoop()) {
+                this._renderInteractPrompts(ctx, this.player2, 'Enter', this.nearbyNote2);
+              }
+              if (this._isWaitingForPartnerAtDoor()) {
+                this._renderNotePrompt(ctx, this.exitDoor.x, this.exitDoor.y - 30, 'Arkadaşını bekle');
+              }
             }
             ctx.restore();
           }
@@ -10279,8 +10937,9 @@
             this._renderDamageFlash(ctx, this.damageFlash);
           }
 
-          // 4a. Peering out through the closet's louvered door slats
-          if (this.player.hidden && this.state === 'playing') {
+          // 4a. Peering out through the closet's louvered door slats (co-op: only when both are inside)
+          const allHidden = this.getPlayers().every((pl) => pl.hidden || pl.downed) && this.player.hidden;
+          if (allHidden && this.state === 'playing') {
             this._renderHidingOverlay(ctx);
           }
 
@@ -10402,10 +11061,110 @@
         }
 
         /** Renders Gezgin dark bodies ONLY when illuminated by the flashlight beam or ambient circle */
+        /** Draws one player; a downed one lies dimmed on the floor */
+        _renderPlayerBody(ctx, p, angle, flashlightOn) {
+          if (!p.downed) {
+            p.render(ctx, angle, flashlightOn);
+            return;
+          }
+          ctx.save();
+          ctx.globalAlpha = 0.55;
+          p.render(ctx, angle, false);
+          ctx.restore();
+        }
+
+        /** Prompts for one player's interact key: closet, note, revive */
+        _renderInteractPrompts(ctx, p, keyLabel, note) {
+          if (p.downed) return;
+          const st = this._hideState(p);
+          if (this._canReviveFrom(p) && !p.hidden) {
+            const partner = this._partnerOf(p);
+            this._renderNotePrompt(ctx, partner.x, partner.y - 8, `${keyLabel} basılı tut: Kaldır`);
+          } else if (note && !note.collected) {
+            this._renderNotePrompt(ctx, note.x, note.y, `${keyLabel}: Oku`);
+          } else if (p.hidden && p.hidingSpot) {
+            this._renderNotePrompt(ctx, p.hidingSpot.exitX, p.hidingSpot.exitY, `${keyLabel}: Çık`);
+          } else if (st.nearbyHidingSpot) {
+            this._renderNotePrompt(ctx, st.nearbyHidingSpot.x, st.nearbyHidingSpot.y, `${keyLabel}: Saklan`);
+          }
+        }
+
+        /**
+         * Co-op overlays drawn above the darkness: downed rings with revive progress,
+         * player tags, and Rehber's compass toward the next key (or the open door).
+         */
+        _renderCoopOverlays(ctx) {
+          if (!this.isCoop()) return;
+          const t = this.goalAnimTime;
+          const players = this.getPlayers();
+          for (let i = 0; i < players.length; i++) {
+            const p = players[i];
+            if (p.hidden) continue;
+            if (p.downed) {
+              const pulse = 0.55 + Math.sin(t * 4.2) * 0.25;
+              ctx.save();
+              ctx.strokeStyle = `rgba(228, 75, 79, ${pulse.toFixed(3)})`;
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, 24, 0, Math.PI * 2);
+              ctx.stroke();
+              if (p.reviveProgress > 0) {
+                ctx.strokeStyle = '#f3cb6c';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 24, -Math.PI / 2, -Math.PI / 2 + (p.reviveProgress / CONFIG.coopReviveTime) * Math.PI * 2);
+                ctx.stroke();
+              }
+              ctx.restore();
+            }
+            // Tiny tag so both players can tell who is who in the dark
+            ctx.save();
+            ctx.font = '600 10px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = p === this.player ? 'rgba(240, 190, 122, 0.75)' : 'rgba(214, 170, 140, 0.75)';
+            ctx.fillText(p === this.player ? 'P1' : 'P2', p.x, p.y - 26);
+            ctx.restore();
+          }
+
+          // Rehber's compass: a small chevron orbiting P2, pointing at the nearest key or the open exit
+          const p2 = this.player2;
+          if (p2.downed || p2.hidden) return;
+          let target = null;
+          let best = Infinity;
+          for (let i = 0; i < this.keys.length; i++) {
+            const k = this.keys[i];
+            if (k.collected) continue;
+            const d = Math.hypot(k.x - p2.x, k.y - p2.y);
+            if (d < best) {
+              best = d;
+              target = k;
+            }
+          }
+          if (!target && this.exitDoor && this.exitDoor.open) target = this.exitDoor;
+          if (!target || best < 60) return;
+          const ang = Math.atan2(target.y - p2.y, target.x - p2.x);
+          const r = 32;
+          const cx = p2.x + Math.cos(ang) * r;
+          const cy = p2.y + Math.sin(ang) * r;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(ang);
+          ctx.globalAlpha = 0.55 + Math.sin(t * 3) * 0.2;
+          ctx.fillStyle = target === this.exitDoor ? '#8fd6a4' : '#f3cb6c';
+          ctx.beginPath();
+          ctx.moveTo(6, 0);
+          ctx.lineTo(-4, -5);
+          ctx.lineTo(-1.5, 0);
+          ctx.lineTo(-4, 5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
         _renderLitMonsters(ctx) {
           for (let i = 0; i < this.monsters.length; i++) {
             const m = this.monsters[i];
-            if (this.lighting.isPointLit(m.x, m.y, this.maze, this.player.x, this.player.y)) {
+            if (this._isLitForAnyone(m.x, m.y)) {
               m.renderBody(ctx);
             }
           }
@@ -10511,7 +11270,7 @@
           for (let i = 0; i < this.keys.length; i++) {
             const k = this.keys[i];
             if (k.collected) continue;
-            if (!this.lighting.isPointLit(k.x, k.y, this.maze, px, py)) continue;
+            if (!this._isLitForAnyone(k.x, k.y)) continue;
 
             const bob = Math.sin(t * 3.1 + k.pulsePhase) * 2.2;
             ctx.save();
@@ -10560,7 +11319,7 @@
           for (let i = 0; i < this.batteries.length; i++) {
             const b = this.batteries[i];
             if (b.collected) continue;
-            if (!this.lighting.isPointLit(b.x, b.y, this.maze, px, py)) continue;
+            if (!this._isLitForAnyone(b.x, b.y)) continue;
 
             ctx.save();
             ctx.translate(b.x, b.y);
@@ -10596,7 +11355,7 @@
           for (let i = 0; i < this.bottlePickups.length; i++) {
             const b = this.bottlePickups[i];
             if (b.collected) continue;
-            if (!this.lighting.isPointLit(b.x, b.y, this.maze, px, py)) continue;
+            if (!this._isLitForAnyone(b.x, b.y)) continue;
             ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
             ctx.beginPath();
             ctx.ellipse(b.x, b.y + 3, 11, 5, 0, 0, Math.PI * 2);
@@ -11117,6 +11876,14 @@
           }
 
           // Player marker + tiny beam direction tick
+          if (this.isCoop()) {
+            const p2x = mapX + (this.player2.x / this.maze.getWorldSize()) * mapPx;
+            const p2y = mapY + (this.player2.y / this.maze.getWorldSize()) * mapPx;
+            ctx.fillStyle = CONFIG.coopP2Color;
+            ctx.beginPath();
+            ctx.arc(p2x, p2y, 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
           const px = mapX + (this.player.x / this.maze.getWorldSize()) * mapPx;
           const py = mapY + (this.player.y / this.maze.getWorldSize()) * mapPx;
 
